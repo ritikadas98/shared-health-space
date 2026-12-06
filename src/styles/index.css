@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-canvas font-sans text-ink antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply m-0 text-base;
+  }
+
+  /*
+   * The guided tour's one thing to tap. A soft, slow ring in ink, never a
+   * colour that reads as a result. With reduced motion it is a still outline.
+   */
+  [data-tour-target] {
+    animation: tour-pulse 2.6s ease-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-tour-target] {
+      animation: none !important;
+      outline: 2px solid rgb(13 13 13 / 0.45);
+      outline-offset: 3px;
+    }
+  }
+
+  /* One focus style everywhere, so keyboard users can always see where they are. */
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-ink;
+  }
+
+  /* Belt and braces: components already skip motion, this covers CSS transitions. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@keyframes tour-pulse {
+  0% {
+    box-shadow:
+      0 0 0 2px rgb(13 13 13 / 0.2),
+      0 0 0 2px rgb(13 13 13 / 0.28);
+  }
+  75%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgb(13 13 13 / 0.2),
+      0 0 0 11px rgb(13 13 13 / 0);
+  }
+}
