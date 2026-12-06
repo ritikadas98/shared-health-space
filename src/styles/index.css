@@ -2,14 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Caveat, for the drawing of the handwritten prescription and nothing else.
+ * A local file under the SIL Open Font License (see src/assets/fonts/Caveat-OFL.txt).
+ */
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/caveat-latin-400-normal.woff2") format("woff2");
+}
+
 @layer base {
+  :root {
+    /* The page's warm off-white. Inside the phone it is washed in the colour of
+       whoever's phone it is, so a switch of account is seen, not just read. */
+    --canvas: #faf8f5;
+  }
+
   html {
     @apply bg-canvas font-sans text-ink antialiased;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
+    /* A word wider than its box breaks. It never runs off the side. */
     @apply m-0 text-base;
+    overflow-wrap: anywhere;
+  }
+
+  /* A group of choices may be as narrow as its box. By default it is as wide as its longest word. */
+  fieldset {
+    @apply min-w-0;
   }
 
   /*
@@ -22,7 +47,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     [data-tour-target] {
-      animation: none !important;
       outline: 2px solid rgb(13 13 13 / 0.45);
       outline-offset: 3px;
     }
@@ -38,8 +62,7 @@
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
+      animation: none !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
@@ -57,5 +80,18 @@
     box-shadow:
       0 0 0 2px rgb(13 13 13 / 0.2),
       0 0 0 11px rgb(13 13 13 / 0);
+  }
+}
+
+/*
+ * Under 12rem wide, which is a small phone with text at 200%, a row to tap
+ * has no room for its picture and its arrow beside its words. Both are
+ * decoration, so they step aside and the words keep the row. An icon that is
+ * all a button shows is its only child, and stays.
+ */
+@container phone (max-width: 12rem) {
+  :is(main, #sheet-root) :is(a, button, label) svg[aria-hidden="true"]:not(:only-child),
+  :is(main, #sheet-root) :is(a, button, label) [aria-hidden="true"]:has(> svg:only-child):not(:only-child) {
+    display: none;
   }
 }

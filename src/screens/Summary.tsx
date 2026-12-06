@@ -1,12 +1,13 @@
 import { ChevronDown, ChevronRight, History, MessageCircle, MessageCircleQuestion, Sparkles, UsersRound } from "lucide-react";
+import { useReducedMotion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { Chips } from "../components/Chips";
 import { CoverageLine } from "../components/CoverageLine";
-import { FeedbackButtons } from "../components/FeedbackButtons";
+import { Feedback } from "../components/FeedbackSheet";
 import { PrivateNotes } from "../components/PrivateNotes";
 import { SectionIcon } from "../components/SectionIcon";
 import { Tag } from "../components/Tag";
@@ -25,9 +26,9 @@ import { useTour } from "../state/useTour";
 import { OwnSpace } from "./Placeholders";
 
 // Screen 8, the core screen: one picture from every paper the viewer can
-// see, with the page behind every fact one tap away (D25). Everything shown
+// see, with the page behind every fact one tap away. Everything shown
 // comes from useView. This file only lays it out. It leads with "At a glance"
-// and keeps every section folded until tapped (D36).
+// and keeps every section folded until tapped.
 
 /** The good or bad response on the summary is stored under this id. */
 const FEEDBACK_ID = "summary";
@@ -48,7 +49,9 @@ function loadOpen(): Record<SectionKind, boolean> {
     if (typeof saved !== "object" || saved === null) return OPEN_AT_START;
     const record = saved as Record<string, unknown>;
     const open = { ...OPEN_AT_START };
-    for (const kind of SECTION_KINDS) if (typeof record[kind] === "boolean") open[kind] = record[kind];
+    // One open at most, even if an older save had more.
+    const first = SECTION_KINDS.find((kind) => record[kind] === true);
+    if (first) open[first] = true;
     return open;
   } catch {
     return OPEN_AT_START;
@@ -78,14 +81,30 @@ type SectionProps = {
 function Section({ kind, count, open, onToggle, tourTarget = false, children }: SectionProps) {
   const bodyId = useId();
   const tour = useTour();
+  const headerRef = useRef<HTMLButtonElement>(null);
+  const opening = useRef(false);
+  const reduceMotion = useReducedMotion();
+
+  // Opening a section folds the one above it, so the page can jump away from
+  // what was tapped. Once it opens, bring its header back into view.
+  useEffect(() => {
+    if (!open || !opening.current) return;
+    opening.current = false;
+    headerRef.current?.scrollIntoView?.({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+  }, [open, reduceMotion]);
+
   return (
-    <section className="rounded-card border border-line bg-surface">
+    <section className="scroll-mt-3 rounded-card border border-line bg-surface">
       <h2>
         <button
+          ref={headerRef}
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
-          onClick={onToggle}
+          onClick={() => {
+            opening.current = !open;
+            onToggle();
+          }}
           {...tour.target(TOUR_STEP, tourTarget, `Open ${SECTION_LABELS[kind]}`)}
           className={`flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left -outline-offset-2 transition-colors hover:bg-surface-soft ${open ? "rounded-t-card" : "rounded-card"}`}
         >
@@ -112,27 +131,28 @@ function Rows({ children }: { children: ReactNode }) {
   return <ul className="divide-y divide-line">{children}</ul>;
 }
 
+/** One medicine: its name as a short label, then one row per dose the papers give, each opening its paper. */
 function MedicineItem({ row, tourTarget = false }: { row: MedicineRow; tourTarget?: boolean }) {
   return (
-    <li className="py-3.5">
-      <p className="font-medium">
+    <li className="py-3">
+      <p className="text-sm font-medium text-ink-muted">
         {row.name}
-        {row.brandNames.length > 0 && <span className="font-normal text-ink-muted"> ({row.brandNames.join(", ")})</span>}
+        {row.brandNames.length > 0 && <span className="font-normal"> ({row.brandNames.join(", ")})</span>}
       </p>
-      <ul className="mt-1 space-y-1.5">
+      <ul>
         {row.doses.map((dose, index) => (
-          <li key={doseText(dose)} className="text-sm leading-7">
-            {doseText(dose)} <Chips cites={dose.cites} about={aboutDose(row, dose)} tourTarget={tourTarget && index === 0} />
+          <li key={doseText(dose)}>
+            <Chips row={doseText(dose)} cites={dose.cites} about={aboutDose(row, dose)} tourTarget={tourTarget && index === 0} />
           </li>
         ))}
         {row.stoppedOn.length > 0 && (
-          <li className="text-sm leading-7">
-            Marked as stopped <Chips cites={row.stoppedOn} about={aboutStopped(row)} />
+          <li>
+            <Chips row="Marked as stopped" cites={row.stoppedOn} about={aboutStopped(row)} />
           </li>
         )}
       </ul>
       {row.familyStopped.map((item) => (
-        <p key={item.id} className="mt-2">
+        <p key={item.id} className="mt-1 pb-1">
           <Tag kind="family" by={item.reportedBy} label={`Stopped, says ${getPerson(item.reportedBy).firstName}`} />
         </p>
       ))}
@@ -140,7 +160,7 @@ function MedicineItem({ row, tourTarget = false }: { row: MedicineRow; tourTarge
   );
 }
 
-/** Something the family said that sits on no prescribed medicine's row. It has no chip, by design (D32). */
+/** Something the family said that sits on no prescribed medicine's row. It has no chip, by design. */
 function FamilyItem({ item }: { item: FamilyReportedItem }) {
   const who = getPerson(item.reportedBy).firstName;
   const name = item.ingredient.charAt(0).toUpperCase() + item.ingredient.slice(1);
@@ -160,7 +180,7 @@ function FamilyItem({ item }: { item: FamilyReportedItem }) {
 }
 
 const ACTIONS: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: "/home/up-to-speed", label: "Get someone up to speed", icon: UsersRound },
+  { to: "/home/up-to-speed", label: "Get someone up to date", icon: UsersRound },
   { to: "/home/changes", label: "What changed", icon: History },
   { to: "/chats", label: "Ask about this", icon: MessageCircle },
 ];
@@ -176,7 +196,7 @@ function GlanceIcon({ icon: Icon }: { icon: LucideIcon }) {
 
 export function Summary() {
   const view = useView();
-  const { state, actions } = useStory();
+  const { state } = useStory();
   const inOwnSpace = useInOwnSpace();
   const [open, setOpen] = useState(loadOpen);
 
@@ -184,7 +204,6 @@ export function Summary() {
 
   const owner = getPerson(SPACE_OWNER_ID);
   const summary = buildSummary(view);
-  const feedback = state.feedback[FEEDBACK_ID];
   const glance = buildGlance(view);
   const whose = view.isOwner ? "your" : `${owner.firstName}'s`;
   // Who is really in the space. The owner's helpers are named, never counted as a badge.
@@ -201,7 +220,9 @@ export function Summary() {
     kind,
     open: open[kind],
     onToggle: () => {
-      const next = { ...open, [kind]: !open[kind] };
+      // One section open at a time: opening one folds the rest, so the phone
+      // shows one list, not four. Tapping the open one folds it.
+      const next = { ...OPEN_AT_START, [kind]: !open[kind] };
       setOpen(next);
       saveOpen(next);
     },
@@ -209,8 +230,8 @@ export function Summary() {
 
   const updated =
     summary.latestPaperDate === null
-      ? "No papers yet."
-      : `Updated from ${countOf(summary.paperCount, "paper", "papers")}. Newest: ${formatDate(summary.latestPaperDate)}.`;
+      ? "No records yet."
+      : `Updated from ${countOf(summary.paperCount, "record", "records")}. Newest: ${formatDate(summary.latestPaperDate)}.`;
 
   return (
     <div className="space-y-4 px-4 pb-8 pt-5">
@@ -227,7 +248,7 @@ export function Summary() {
         </h2>
         <ul className="mt-3 space-y-3.5">
           {glance.changed && (
-            <li className="flex items-start gap-3">
+            <li className="flex items-start gap-3 tight:flex-col">
               <GlanceIcon icon={Sparkles} />
               <p className="min-w-0 flex-1 self-center">
                 <span className="sr-only">What changed: </span>
@@ -236,14 +257,14 @@ export function Summary() {
             </li>
           )}
           {glance.questionCount > 0 && (
-            <li className="flex items-start gap-3">
+            <li className="flex items-start gap-3 tight:flex-col">
               <GlanceIcon icon={MessageCircleQuestion} />
               <div className="min-w-0 flex-1">
                 <p className="font-medium">
                   <span className="sr-only">What to ask: </span>
                   {countOf(glance.questionCount, "question", "questions")} for {whose} next visit
                 </p>
-                <p className="text-sm text-ink-muted">Two papers say different things</p>
+                <p className="text-sm text-ink-muted">Two records say different things</p>
                 <Link
                   to="/home/disagree"
                   className="mt-2.5 inline-flex min-h-9 items-center justify-center rounded-full bg-ink px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.98]"
@@ -273,8 +294,8 @@ export function Summary() {
       <Section {...section("conditions")} count={countOf(summary.conditions.length, "condition", "conditions")}>
         <Rows>
           {summary.conditions.map((row) => (
-            <li key={row.name} className="py-3 leading-7">
-              {row.name} <Chips cites={row.cites} about={row.name} />
+            <li key={row.name} className="py-1">
+              <Chips row={row.name} cites={row.cites} about={row.name} />
             </li>
           ))}
         </Rows>
@@ -292,7 +313,7 @@ export function Summary() {
         </Rows>
         {summary.familyOnly.length > 0 && (
           <div className="-mx-4 border-t border-line bg-canvas px-4 pb-1 pt-3 last:rounded-b-card">
-            <h3 className="text-sm font-medium text-ink-muted">Not prescribed. Said by family</h3>
+            <h3 className="text-sm font-medium text-ink-muted">Said by family. Not in a record.</h3>
             <Rows>
               {summary.familyOnly.map((item) => (
                 <FamilyItem key={item.id} item={item} />
@@ -305,8 +326,8 @@ export function Summary() {
       <Section {...section("events")} count={countOf(summary.events.length, "entry", "entries")}>
         <Rows>
           {summary.events.map((row) => (
-            <li key={row.key} className="py-3 leading-7">
-              {row.text} <Chips cites={row.cites} about={row.text} />
+            <li key={row.key} className="py-1">
+              <Chips row={row.text} cites={row.cites} about={row.text} />
             </li>
           ))}
         </Rows>
@@ -315,8 +336,8 @@ export function Summary() {
       <Section {...section("doctors")} count={countOf(summary.doctors.length, "place", "places")}>
         <Rows>
           {summary.doctors.map((row) => (
-            <li key={row.name} className="py-3 leading-7">
-              {row.name} <Chips cites={row.cites} about={row.name} />
+            <li key={row.name} className="py-1">
+              <Chips row={row.name} cites={row.cites} about={row.name} />
             </li>
           ))}
         </Rows>
@@ -341,16 +362,7 @@ export function Summary() {
         </ul>
       </nav>
 
-      <div className="flex items-center justify-between gap-3 px-1">
-        <p className="text-sm text-ink-muted" aria-live="polite">
-          {feedback ? "Thanks. Nothing in the space changed." : "How was this summary?"}
-        </p>
-        <FeedbackButtons
-          value={feedback}
-          onGood={() => actions.giveFeedback(FEEDBACK_ID, "good")}
-          onBad={() => actions.giveFeedback(FEEDBACK_ID, "bad")}
-        />
-      </div>
+      <Feedback id={FEEDBACK_ID} prompt="How was this summary?" />
     </div>
   );
 }

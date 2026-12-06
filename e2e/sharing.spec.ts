@@ -5,16 +5,16 @@ import { PAPER_IDS, getPaper } from "../src/data/papers";
 
 // Screens 4 and 14: who sees what, and the two views. Stevie hides her
 // therapy note, and Clara's side is searched for any trace of it. Hiding a
-// medicine asks a plain question first. Screenshots go to screenshots/task8.
+// medicine asks a plain question first. Screenshots go to test-results/shots/task8.
 
-const SHOTS = "screenshots/task8";
+const SHOTS = "test-results/shots/task8";
 const STORY_KEY = "shared-health-space.story.v1";
 const SIZES = [
   { name: "390", viewport: { width: 390, height: 844 } },
   { name: "1440", viewport: { width: 1440, height: 900 } },
 ];
 const ALARM = /!|\b(urgent\w*|warning\w*|danger\w*|risk\w*|problem\w*|errors?|disagree\w*)\b/i;
-const COVERAGE = "6 papers read. 1 part could not be read. The patient may keep some papers private.";
+const COVERAGE = "6 records read. The patient may keep some records private.";
 const AS_STEVIE = { accepted: true, invite: "opened", viewerId: "stevie" };
 
 const therapy = getPaper(PAPER_IDS.therapyNote);
@@ -63,8 +63,9 @@ async function expectNoTraceForClara(page: Page, extra: string[] = []) {
     await page.goto(`./#${route}`);
     await settle(page);
     if (route === "/home") {
-      const closed = main.locator('h2 > button[aria-expanded="false"]');
-      while ((await closed.count()) > 0) await closed.first().click();
+      // One section opens at a time. The read below takes folded text too, so one open section is enough.
+      const medicines = main.getByRole("button", { name: /^Prescribed medicines/ });
+      if ((await medicines.getAttribute("aria-expanded")) !== "true") await medicines.click();
     }
     // Text that is in the page but folded away counts too.
     const text = ((await main.evaluate((node) => node.textContent)) ?? "").toLowerCase();
@@ -73,7 +74,7 @@ async function expectNoTraceForClara(page: Page, extra: string[] = []) {
   // Typing the paper's address does not open it either.
   await page.goto(`./#/home/source/${therapy.id}/th-sertraline`);
   await settle(page);
-  await expect(main.getByText("This paper is not shared with you")).toBeVisible();
+  await expect(main.getByText("This record is not shared with you")).toBeVisible();
   await expect(main.locator("mark")).toHaveCount(0);
 }
 
@@ -99,19 +100,19 @@ for (const size of SIZES) {
       // Hiding a whole paper lives under "Who sees what". One quiet line, no sheet.
       await page.goto("./#/people/sharing");
       await settle(page);
-      await main.getByRole("button", { name: /^Hide one paper/ }).click();
+      await main.getByRole("button", { name: /^Hide one record/ }).click();
       await main.getByRole("button", { name: "Hide Therapy note" }).click();
       await expect(main.getByText("Hidden. Its medicines stay in the medicine list.")).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.goto("./#/people/two-views");
       await settle(page);
-      await expect(main.getByText("7 papers read.")).toBeVisible();
+      await expect(main.getByText("7 records read.")).toBeVisible();
 
       // Clara's side: the medicine is in her list, the paper is nowhere, and the coverage line is the standard one.
       await viewAs(page, "Clara");
       const list = main.getByRole("region", { name: "Medicine list" });
       const hers = list.getByRole("listitem").filter({ hasText: "Sertraline" });
-      await expect(hers).toHaveText("Sertraline50 mg, once dailyPaper not shared with you");
+      await expect(hers).toHaveText("Sertraline50 mg, once dailyRecord not shared with you");
       await expect(hers.getByRole("link")).toHaveCount(0);
       await expect(list.getByText("Only you")).toHaveCount(0);
       // Only that row is up front. The rest reads the same in both views and stays folded.
@@ -128,7 +129,7 @@ for (const size of SIZES) {
       // On her summary too: sertraline is listed, with no source chip to point at the paper.
       await page.goto("./#/home");
       await settle(page);
-      // The sections were opened a moment ago and stay open for the session.
+      // The section was opened a moment ago and stays open for the session.
       await expect(main.getByRole("button", { name: /^Prescribed medicines/ })).toHaveAttribute("aria-expanded", "true");
       const row = main.getByRole("listitem").filter({ has: page.getByText("Sertraline", { exact: true }) }).last();
       await expect(row).toContainText("50 mg, once daily");
@@ -141,7 +142,7 @@ for (const size of SIZES) {
       await expect(main.getByRole("link", { name: /^Sertraline/ })).toContainText("Therapy note");
       await page.goto("./#/people/sharing");
       await settle(page);
-      await main.getByRole("button", { name: /^Hide one paper/ }).click();
+      await main.getByRole("button", { name: /^Hide one record/ }).click();
       await expect(main.getByRole("button", { name: "Show Therapy note again" })).toBeVisible();
     });
 
@@ -332,7 +333,7 @@ for (const size of SIZES) {
       expect(sheetText).not.toMatch(ALARM);
       expect(sheetText).not.toContain("\u2014");
       await page.keyboard.press("Escape");
-      for (const fold of [/^Hide one paper/, /^Hide one medicine/]) await main.getByRole("button", { name: fold }).click();
+      for (const fold of [/^Hide one record/, /^Hide one medicine/]) await main.getByRole("button", { name: fold }).click();
       await main.getByRole("button", { name: "Hide Therapy note" }).click();
       await settle(page);
       await expectNoBlockingAxeIssues(page, `/people/sharing, everything open, at ${size.name}`);
@@ -379,10 +380,10 @@ test("before Stevie accepts, there is nothing to choose, and the way on is the i
 test("explore freely starts with Stevie accepted, so the People screens are open", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/intro", {});
-  await page.getByRole("button", { name: "Explore freely" }).click();
+  await page.getByRole("button", { name: "Explore on your own" }).click();
   await expect(page).toHaveURL(/#\/home$/);
   await page.goto("./#/people/two-views");
   const main = page.getByRole("main");
   await expect(main.getByText("Stevie has not accepted yet")).toHaveCount(0);
-  await expect(main.getByRole("region", { name: "Medicine list" })).toContainText("Paper not shared with you");
+  await expect(main.getByRole("region", { name: "Medicine list" })).toContainText("Record not shared with you");
 });

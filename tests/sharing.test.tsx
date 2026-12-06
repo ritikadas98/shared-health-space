@@ -282,7 +282,7 @@ describe("screen 4: who sees what", () => {
 
   it("hiding a paper says its medicines stay in the medicine list", () => {
     renderApp("/people/sharing", { viewerId: "stevie" });
-    fireEvent.click(main().getByRole("button", { name: /^Hide one paper/ }));
+    fireEvent.click(main().getByRole("button", { name: /^Hide one record/ }));
     const row = main().getByText("Therapy note").closest("li");
     if (!row) throw new Error("No row for the therapy note");
     expect(within(row).getByText("Only you. Mental health starts hidden.")).toBeTruthy();
@@ -367,7 +367,7 @@ describe("screen 14: two views", () => {
       expect(text, trace).not.toContain(trace.toLowerCase());
     }
     expect(within(main().getByRole("region", { name: "Medicine list" })).getByText("Sertraline")).toBeTruthy();
-    expect(text).toContain(`6 papers read. 1 part could not be read. ${PRIVATE_SENTENCE}`.toLowerCase());
+    expect(text).toContain(`6 records read. ${PRIVATE_SENTENCE}`.toLowerCase());
     expect(main().queryByRole("button", { name: /^(Hide|Show)/ })).toBeNull();
     expect(main().queryByRole("region", { name: "Only you can see this" })).toBeNull();
   });
@@ -382,7 +382,7 @@ describe("screen 14: two views", () => {
     const shown = within(list()).getAllByRole("listitem");
     expect(shown).toHaveLength(1);
     const hers = shown[0] as HTMLElement;
-    expect(hers.textContent).toBe("Sertraline50 mg, once dailyPaper not shared with you");
+    expect(hers.textContent).toBe("Sertraline50 mg, once dailyRecord not shared with you");
     expect(within(hers).queryByRole("link")).toBeNull();
     expect(hers.innerHTML).not.toContain("text-accent");
     const dom = screen.getByRole("main").innerHTML.toLowerCase();
@@ -472,7 +472,7 @@ describe("explore freely", () => {
     expect(state).toEqual({ ...initialStory(), accepted: true, invite: "opened", tourStep: null });
 
     renderApp("/intro", { accepted: false, invite: "not-sent" });
-    fireEvent.click(screen.getByRole("button", { name: "Explore freely" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explore on your own" }));
     expect(JSON.parse(window.sessionStorage.getItem("shared-health-space.story.v1") ?? "{}")).toMatchObject({ accepted: true, tourStep: null });
     cleanup();
 
@@ -496,7 +496,7 @@ describe("explain cards and the way in", () => {
     ] as const) {
       const entry = explainFor(path);
       expect(entry.title).toBe(title);
-      expect(entry.decisions).toEqual(["D22", "D30"]);
+      expect(entry.decisions).toEqual(["patient-chooses", "privacy-wins"]);
       expect(entry.text.split(". ")).toHaveLength(1);
     }
   });

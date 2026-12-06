@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { SourceRef } from "../lib/types";
 import { useStory } from "../state/story";
@@ -23,10 +24,14 @@ type ChipsProps = {
   tourTarget?: boolean;
   /** Open the paper unfolded, for a chip that promises the whole paper. */
   whole?: boolean;
+  /** Draw a whole tappable row with this value in bold, in place of a chip after a line. */
+  row?: ReactNode;
+  /** Larger type for a row. */
+  large?: boolean;
 };
 
 /** The one chip after a line. It opens the paper at the cited line. */
-export function Chips({ cites, about, label, showName, tourTarget = false, whole = false }: ChipsProps) {
+export function Chips({ cites, about, label, showName, tourTarget = false, whole = false, row, large }: ChipsProps) {
   const navigate = useNavigate();
   const { state, actions } = useStory();
   const onTourStep = state.tourStep === SUMMARY_STEP;
@@ -36,6 +41,8 @@ export function Chips({ cites, about, label, showName, tourTarget = false, whole
       about={about}
       label={label}
       showName={showName}
+      row={row}
+      large={large}
       tourTarget={tourTarget && onTourStep ? SUMMARY_STEP : undefined}
       onOpen={(source) => {
         if (onTourStep) actions.setTourStep(SUMMARY_STEP + 1);

@@ -8,7 +8,7 @@ import { SPACE_OWNER_ID, getPerson } from "../data/people";
 import { useStory } from "../state/story";
 import { useTour } from "../state/useTour";
 
-// Screen 2. Either side can start a space (D27).
+// Screen 2. Either side can start a space.
 
 type Choice = "self" | "other";
 
@@ -44,8 +44,7 @@ export function Start() {
   return (
     <div className="flex min-h-full flex-col gap-6 px-5 py-8">
       <div>
-        <p className="text-sm font-medium text-ink-muted">Start a space</p>
-        <h1 className="mt-2 text-2xl font-medium">Who is this space for?</h1>
+        <h1 className="text-2xl font-medium">Who is this space for?</h1>
         <p className="mt-2 text-base text-ink-muted">You are Clara. You look after your mother.</p>
       </div>
 

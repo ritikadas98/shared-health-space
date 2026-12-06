@@ -16,7 +16,7 @@ import type {
   WithheldReason,
 } from "./types";
 
-// What each person can see, given the patient's choices (D22, D30).
+// What each person can see, given the patient's choices.
 // Every screen reads through getView, so a hidden item cannot leak into one
 // view by mistake. Pure functions: nothing given is changed.
 
@@ -39,7 +39,7 @@ export function defaultSharing(people: Person[], ownerId: PersonId): SharingChoi
 
 /**
  * The suggested preset for one person: "Share everything except private
- * notes". Every type is shared except the ones that start hidden (D22, D36).
+ * notes". Every type is shared except the ones that start hidden.
  */
 export function suggestedChoices(): Record<RecordType, boolean> {
   const choices = {} as Record<RecordType, boolean>;

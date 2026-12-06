@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 // It reads whole files, so it also catches comments. That is on purpose: it
 // keeps the rule simple and the source free of the banned wording.
 //
-// Calm by design (D36) adds two rules for the words a person reads on screen:
+// Calm by design adds two rules for the words a person reads on screen:
 //   4. no exclamation mark
 //   5. no alarm word: urgent, warning, danger, risk, problem, error
 // These two look only at user-facing strings: quoted strings, template
@@ -107,9 +107,13 @@ export function findCopyProblems(text: string): string[] {
   return problems;
 }
 
+/** The handwriting font and its licence are someone else's files, shown as shipped. Neither holds our words. */
+const THIRD_PARTY_DIR = join(SRC_DIR, "assets", "fonts");
+
 function listFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
+    if (path === THIRD_PARTY_DIR) return [];
     return entry.isDirectory() ? listFiles(path) : [path];
   });
 }
@@ -204,7 +208,7 @@ describe("copy in src/", () => {
 
   it("scans the words on the built screens", () => {
     const strings = files.flatMap((file) => userFacingStrings(readFileSync(file, "utf8")));
-    for (const text of ["At a glance", "Two papers say different things", "See the questions", "Questions for the next visit"]) {
+    for (const text of ["At a glance", "Two records say different things", "See the questions", "Questions for the next visit"]) {
       expect(strings.some((found) => found.includes(text)), text).toBe(true);
     }
   });

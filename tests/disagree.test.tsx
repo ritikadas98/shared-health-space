@@ -43,14 +43,14 @@ const context = { papers: PAPERS, patientName: "Stevie" };
 /** The words the task asks for, by ingredient. The test finds each mismatch by what it is about, not by position. */
 const EXPECTED: Record<string, string> = {
   metoprolol:
-    "The hospital discharge lists metoprolol succinate 25 mg once daily. The family doctor's list says 50 mg. Which dose should Stevie take now?",
+    "The hospital discharge lists metoprolol succinate 25 mg once daily, and the family doctor's list says 50 mg. Which dose should Stevie take now?",
   aspirin:
-    "The discharge summary says aspirin was stopped. The family doctor's list still has aspirin 81 mg. Should Stevie still take aspirin?",
+    "The discharge summary says aspirin was stopped, and the family doctor's list lists aspirin 81 mg. Should Stevie still take aspirin?",
   apixaban:
-    "The discharge summary lists apixaban 5 mg twice daily, a new blood thinner. It is not on the family doctor's list. Does the family doctor know about it?",
+    "The discharge summary lists apixaban 5 mg twice daily, a new blood thinner, but the family doctor's list does not. Does the family doctor know about it?",
 };
 
-/** The question as the card shows it: short, because the papers sit right under it (D36). */
+/** The question as the card shows it: short, because the papers sit right under it. */
 const SHORT: Record<string, string> = {
   metoprolol: "Which dose should Stevie take now: 25 mg or 50 mg?",
   aspirin: "Should Stevie still take aspirin?",
@@ -113,12 +113,12 @@ describe("questionFor", () => {
     ];
     const [dose] = findMismatches(papers[0]!.medicines, papers[1]!.medicines);
     expect(questionFor(dose as Mismatch, { papers, patientName: "Robin" })).toBe(
-      "The clinic letter lists lisinopril 10 mg once daily. The pharmacy printout says 20 mg twice daily. Which dose should Robin take now?",
+      "The clinic letter lists lisinopril 10 mg once daily, and the pharmacy printout says 20 mg twice daily. Which dose should Robin take now?",
     );
     const [missing] = findMismatches(papers[0]!.medicines, [], { a: "clinic-a", b: "clinic-b" });
     // No known kind of medicine and no known keeper of the list: the plain form.
     expect(questionFor(missing as Mismatch, { papers, patientName: "Robin" })).toBe(
-      "The clinic letter lists lisinopril 10 mg once daily. It is not on the pharmacy printout. Should it be on that list?",
+      "The clinic letter lists lisinopril 10 mg once daily, but the pharmacy printout does not. Should it be on that list?",
     );
   });
 
@@ -195,10 +195,9 @@ describe("papers that disagree, the screen", () => {
     renderApp("/home/disagree");
     const view = viewFor("clara");
     expect(screen.getByRole("heading", { level: 1, name: "Questions for the next visit" })).toBeTruthy();
-    expect(
-      screen.getByText("Two papers say different things. Stevie's doctor or pharmacist can say which is right."),
-    ).toBeTruthy();
-    expect(screen.getByText(`${view.coverage.papersRead} papers read.`)).toBeTruthy();
+    // The heading is the only line above the cards. Nothing under it repeats them.
+    expect(screen.getByRole("heading", { level: 1 }).parentElement?.textContent).toBe("Questions for the next visit");
+    expect(screen.getByText(`${view.coverage.papersRead} records read.`)).toBeTruthy();
 
     const cards = screen.getAllByRole("listitem").filter((item) => item.querySelector("[data-question]"));
     expect(cards).toHaveLength(view.mismatches.length);
@@ -208,9 +207,11 @@ describe("papers that disagree, the screen", () => {
       expect(card.querySelectorAll("[data-question]")).toHaveLength(1);
       expect(within(card).getAllByRole("button", { name: /^Copy/ })).toHaveLength(1);
       expect(within(card).getAllByRole("button", { name: /^Share/ })).toHaveLength(1);
-      expect(within(card).getAllByRole("button", { name: /See the whole paper/ })).toHaveLength(2);
-      expect(card.textContent).toContain(discharge.title);
-      expect(card.textContent).toContain("12 Nov 2026");
+      expect(within(card).getAllByRole("button", { name: /See the whole record/ })).toHaveLength(2);
+      // The short names, whole, so no record's name is cut off.
+      expect(card.textContent).toContain("Hospital discharge · 24 Nov 2026");
+      expect(card.textContent).toContain("Family doctor's list · 12 Nov 2026");
+      for (const side of sides) expect(side.querySelector(".truncate")).toBeNull();
       // Reading load: no line from the papers beyond what each says about this medicine.
       expect(card.textContent).not.toContain("Atorvastatin");
     }
@@ -265,6 +266,8 @@ describe("papers that disagree, the screen", () => {
   it("takes a good or bad response", () => {
     renderApp("/home/disagree");
     fireEvent.click(screen.getByRole("button", { name: "Bad response" }));
+    // A bad response asks what was wrong first. It counts once it is sent.
+    fireEvent.click(within(screen.getByRole("dialog", { name: "What was wrong?" })).getByRole("button", { name: "Send" }));
     expect(screen.getByRole("button", { name: "Bad response" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("Thanks. Nothing in the space changed.")).toBeTruthy();
   });
@@ -274,12 +277,15 @@ describe("papers that disagree, the screen", () => {
     renderApp("/home/disagree", { viewerId: "stevie", sharing });
     expect(screen.getByRole("region", { name: "Only you can see this" })).toBeTruthy();
     expect(document.querySelectorAll("[data-question]")).toHaveLength(3);
-    expect(screen.getByText(/Your doctor or pharmacist can say which is right/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).parentElement?.textContent).toBe("Questions for the next visit");
     cleanup();
 
     renderApp("/home/disagree", { viewerId: "clara", sharing });
     expect(document.querySelectorAll("[data-question]")).toHaveLength(0);
     expect(screen.queryByRole("region", { name: "Only you can see this" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).parentElement?.textContent).toBe(
+      "Questions for the next visitNo questions yet. We only compare records that were added and could be read. Stevie may keep some private.",
+    );
     expect(document.body.textContent).not.toContain(familyList.title);
   });
 });
@@ -293,9 +299,9 @@ describe("tour and explain copy for screens 10 and 11", () => {
   it("names the decisions, in one sentence", () => {
     const decisions = (path: string) => explainFor(path).decisions;
     expect(explainFor("/home/disagree").title).toBe("Questions for the next visit");
-    expect(decisions("/home/disagree")).toEqual(["D11", "D18", "D29"]);
-    expect(explainFor("/home/up-to-speed").title).toBe("Get someone up to speed");
-    expect(decisions("/home/up-to-speed")).toEqual(["D25", "D28", "D6"]);
+    expect(decisions("/home/disagree")).toEqual(["ai-reads-rules-compare", "no-severity-no-advice", "compares-records"]);
+    expect(explainFor("/home/up-to-speed").title).toBe("Get someone up to date");
+    expect(decisions("/home/up-to-speed")).toEqual(["page-behind-every-fact", "shown-on-your-phone", "nothing-sent"]);
     for (const key of ["home/disagree", "home/up-to-speed"]) {
       expect(EXPLAIN[key]?.text).toMatch(/^[^.]*\.$/);
     }

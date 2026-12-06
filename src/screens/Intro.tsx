@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { Button } from "../components/Button";
@@ -5,13 +6,16 @@ import { PEOPLE } from "../data/people";
 import { useStory } from "../state/story";
 import { useTour } from "../state/useTour";
 
-// Screen 1. Two sentences on the idea, then two ways in.
+// Screen 1. A small picture of the idea (papers, one line traced to its page,
+// and the people who share it), two sentences, then two ways in.
 
 const KICKER = "A concept for ChatGPT Health";
 const TITLE = "Shared health space";
 const SENTENCE_ONE = "A shared space in ChatGPT Health, owned by the patient.";
 const SENTENCE_TWO = "Anyone who helps can follow their care and pass it on, with the page behind every fact.";
-const HOW_TO = "Explain mode shows why each screen is built this way.";
+const HOW_TO = "Explain mode gives the reason behind each screen.";
+/** On a phone there is no side panel: the reason sits in the menu. */
+const HOW_TO_PHONE = "The menu gives the reason behind each screen.";
 
 /** Grey bars standing in for lines of text on a small drawn page. */
 function Lines({ widths }: { widths: string[] }) {
@@ -26,11 +30,12 @@ function Lines({ widths }: { widths: string[] }) {
 
 /**
  * The picture at the top: a small stack of papers, one line picked out with
- * its source chip, and the three people gathered around it. Decorative.
+ * its source chip, and the three people gathered around it. Decorative, so
+ * with large text it steps aside and the words come first.
  */
 function Composition() {
   return (
-    <div aria-hidden="true" className="relative mx-auto h-56 w-full max-w-[19rem]">
+    <div aria-hidden="true" className="relative mx-auto h-56 w-full max-w-[19rem] tight:hidden">
       <div className="absolute left-3 top-6 h-40 w-32 -rotate-6 rounded-page border border-paper-line bg-paper p-3 shadow-page">
         <span className="mb-2.5 block h-2 w-14 rounded-full bg-paper-smudge/50" />
         <Lines widths={["w-full", "w-5/6", "w-full", "w-2/3", "w-full", "w-3/4"]} />
@@ -58,9 +63,20 @@ function Composition() {
 }
 
 export function Intro() {
-  const { actions } = useStory();
+  const { state, actions } = useStory();
   const tour = useTour();
   const navigate = useNavigate();
+
+  // Landing on the front door with a tour step still saved means the page was
+  // reloaded mid-tour (the artifact viewer drops the address, so a reload comes
+  // here). That tour is over: clear it, so no stale "Try this" bar comes back.
+  // Checked once, when the intro first appears: starting the tour from here
+  // must not count as stale.
+  const staleOnArrival = useRef(state.tourStep !== null);
+  useEffect(() => {
+    if (staleOnArrival.current) actions.setTourStep(null);
+    staleOnArrival.current = false;
+  }, [actions]);
 
   return (
     <div className="flex min-h-full flex-col justify-center gap-7 px-6 py-8">
@@ -72,7 +88,7 @@ export function Intro() {
           {SENTENCE_ONE} {SENTENCE_TWO}
         </p>
         <p className="mt-3 text-sm text-ink-muted">
-          Clara helps her mother, Stevie. Her brother Sam is visiting. All made up.
+          A made-up story: Clara helps her mother, Stevie, while her brother Sam visits.
         </p>
       </div>
       <div className="flex flex-col gap-2">
@@ -85,9 +101,12 @@ export function Intro() {
             navigate("/home");
           }}
         >
-          Explore freely
+          Explore on your own
         </Button>
-        <p className="mt-1 text-center text-sm text-ink-muted">{HOW_TO}</p>
+        <p className="mt-1 text-center text-sm text-ink-muted">
+          <span className="lap:hidden">{HOW_TO_PHONE}</span>
+          <span className="hidden lap:inline">{HOW_TO}</span>
+        </p>
       </div>
     </div>
   );

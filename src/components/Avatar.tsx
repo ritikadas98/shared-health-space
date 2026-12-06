@@ -26,13 +26,14 @@ export function Avatar({ person, size = "sm" }: AvatarProps) {
 /**
  * Overlapping avatars for the people in a space, with one spoken label for the group.
  * The overlap is small on purpose: any more and the next avatar covers the second letter.
+ * With large text the circles step aside, so the name beside them has the room.
  */
 export function AvatarStack({ people }: { people: Person[] }) {
   if (people.length === 0) return null;
   return (
     <span className="inline-flex items-center">
       <span className="sr-only">In this space: {people.map((person) => person.firstName).join(", ")}</span>
-      <span aria-hidden="true" className="flex -space-x-1">
+      <span aria-hidden="true" className="flex -space-x-1 tight:hidden">
         {people.map((person) => (
           <Avatar key={person.id} person={person} />
         ))}

@@ -9,7 +9,7 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "title
   icon: LucideIcon;
 };
 
-/** A small round icon action (D36). Icon only, so the row stays light. The spoken name and the tooltip say what it does. */
+/** A small round icon action. Icon only, so the row stays light. The spoken name and the tooltip say what it does. */
 export function IconButton({ label, title, icon: Icon, className = "", ...rest }: Props) {
   return (
     <button

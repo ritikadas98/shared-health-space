@@ -12,7 +12,7 @@ import { defaultSharing, getView } from "../src/lib/visibility";
 // Screens 10 and 11, and the whole guided tour. What each screen should show
 // is worked out from the data, through the same rules the app uses.
 
-const SHOTS = "screenshots/task6-7";
+const SHOTS = "test-results/shots/task6-7";
 const STORY_KEY = "shared-health-space.story.v1";
 const SIZES = [
   { name: "390", viewport: { width: 390, height: 844 } },
@@ -25,15 +25,14 @@ const disagreements = buildDisagreements(claraView, "Stevie");
 const cardsFor = (reader: Reader) =>
   buildUpToSpeed(claraView, reader, { patientName: "Stevie", nameOf: (id) => getPerson(id).firstName });
 const discharge = getPaper(PAPER_IDS.dischargeSummary);
-const familyList = getPaper(PAPER_IDS.familyDoctorList);
 
 const QUESTIONS = {
   "Metoprolol succinate":
-    "The hospital discharge lists metoprolol succinate 25 mg once daily. The family doctor's list says 50 mg. Which dose should Stevie take now?",
+    "The hospital discharge lists metoprolol succinate 25 mg once daily, and the family doctor's list says 50 mg. Which dose should Stevie take now?",
   Aspirin:
-    "The discharge summary says aspirin was stopped. The family doctor's list still has aspirin 81 mg. Should Stevie still take aspirin?",
+    "The discharge summary says aspirin was stopped, and the family doctor's list lists aspirin 81 mg. Should Stevie still take aspirin?",
   Apixaban:
-    "The discharge summary lists apixaban 5 mg twice daily, a new blood thinner. It is not on the family doctor's list. Does the family doctor know about it?",
+    "The discharge summary lists apixaban 5 mg twice daily, a new blood thinner, but the family doctor's list does not. Does the family doctor know about it?",
 } as const;
 
 /** The question as the card shows it. Copy gives the full one above. */
@@ -105,11 +104,10 @@ for (const size of SIZES) {
       await open(page, "/home/disagree");
       const main = page.getByRole("main");
       await expect(main.getByRole("heading", { level: 1, name: "Questions for the next visit" })).toBeVisible();
-      await expect(
-        main.getByText("Two papers say different things. Stevie's doctor or pharmacist can say which is right."),
-      ).toBeVisible();
-      await expect(main.getByText(`${claraView.coverage.papersRead} papers read.`)).toBeVisible();
-      await expect(main.getByText("The patient may keep some papers private.")).toBeVisible();
+      // The heading is the only line above the cards. Nothing under it repeats them.
+      await expect(main.locator("header")).toHaveText("Questions for the next visit");
+      await expect(main.getByText(`${claraView.coverage.papersRead} records read.`)).toBeVisible();
+      await expect(main.getByText("The patient may keep some records private.")).toBeVisible();
 
       expect(disagreements).toHaveLength(3);
       const cards = main.locator("section:has([data-question])");
@@ -123,8 +121,12 @@ for (const size of SIZES) {
         // One short row per paper: what it says, which paper, and a tap to the whole paper.
         const sides = card.locator("[data-side]");
         await expect(sides).toHaveCount(2);
-        await expect(sides.nth(0)).toContainText(`${discharge.title} · 24 Nov 2026`);
-        await expect(sides.nth(1)).toContainText(`${familyList.title} · 12 Nov 2026`);
+        // The short names, shown whole.
+        await expect(sides.nth(0)).toContainText("Hospital discharge · 24 Nov 2026");
+        await expect(sides.nth(1)).toContainText("Family doctor's list · 12 Nov 2026");
+        for (const side of await sides.all()) {
+          expect(await side.evaluate((node) => [...node.querySelectorAll("span")].every((span) => span.scrollWidth <= span.clientWidth + 1))).toBe(true);
+        }
         await expect(card.locator("[data-says]")).toHaveText([...SAYS[name]]);
         // Exactly one question, short on the card. The full one is what Copy gives.
         await expect(card.locator("[data-question]")).toHaveCount(1);
@@ -145,7 +147,7 @@ for (const size of SIZES) {
       expect(text).not.toContain("\u2014");
       await expect(main.locator("ol")).toHaveCount(0);
 
-      // "See the whole paper" opens the paper at the differing line, and back returns.
+      // "See the whole record" opens the paper at the differing line, and back returns.
       const apixaban = main.getByRole("region", { name: "Apixaban", exact: true });
       await apixaban.locator(`[data-side="${discharge.id}"]`).click();
       await expect(page).toHaveURL(new RegExp(`#/home/source/${discharge.id}/ds-apixaban$`));
@@ -189,7 +191,7 @@ for (const size of SIZES) {
       test(`up to speed: the ${reader} reaches the recap`, async ({ page }) => {
         await open(page, "/home/up-to-speed");
         const main = page.getByRole("main");
-        await expect(main.getByRole("heading", { level: 1, name: "Who are you getting up to speed?" })).toBeVisible();
+        await expect(main.getByRole("heading", { level: 1, name: "Who are you bringing up to date?" })).toBeVisible();
         await expect(main.getByRole("link")).toHaveCount(4);
         await expect(main.getByText("Shown on your phone. Nothing is sent.")).toBeVisible();
         await main.getByRole("link", { name: READER_LINKS[reader] }).click();
@@ -206,7 +208,7 @@ for (const size of SIZES) {
           const chips = main.getByRole("button", { name: /^Sources? for / });
           if (card.id === "family") await expect(chips).toHaveCount(0);
           else expect(await chips.count()).toBeGreaterThan(0);
-          await expect(main.getByText("The patient may keep some papers private.")).toBeVisible();
+          await expect(main.getByText("The patient may keep some records private.")).toBeVisible();
           await expect(main.getByText("Shown on your phone. Nothing is sent.")).toBeVisible();
           expect(await main.innerText()).not.toMatch(SEVERITY);
           if (reader === "caregiver") expect(await main.innerText()).not.toMatch(/\btaken\b/i);
@@ -215,7 +217,7 @@ for (const size of SIZES) {
           else await page.keyboard.press("ArrowRight");
         }
 
-        await expect(main.getByRole("heading", { level: 1, name: "What you just saw" })).toBeVisible();
+        await expect(main.getByRole("heading", { level: 1, name: "Tour recap" })).toBeVisible();
         await expect(main.getByRole("listitem")).toHaveCount(5);
         await expect(cardNav(page).getByRole("button", { name: "Next card" })).toBeDisabled();
         await expect(cardNav(page).getByRole("button", { name: "Previous card" })).toBeEnabled();
@@ -237,7 +239,7 @@ for (const size of SIZES) {
       await main.getByRole("button", { name: "Back" }).click();
       await expect(main.getByRole("heading", { level: 1, name: "Prescribed medicines and doses" })).toBeVisible();
       await main.getByRole("link", { name: "Change reader" }).click();
-      await expect(main.getByRole("heading", { level: 1, name: "Who are you getting up to speed?" })).toBeVisible();
+      await expect(main.getByRole("heading", { level: 1, name: "Who are you bringing up to date?" })).toBeVisible();
     });
 
     test("the guided tour runs from the intro through step 6 to the recap, with no dead end", async ({ page }) => {
@@ -276,16 +278,16 @@ for (const size of SIZES) {
       if (size.viewport.width >= 900) {
         const panel = page.getByRole("complementary", { name: "For reviewers" });
         await expect(panel.getByRole("heading", { name: "Questions for the next visit" })).toBeVisible();
-        for (const decision of ["D11", "D18", "D29"]) await expect(panel).toContainText(decision);
+        for (const decision of ["AI reads, rules compare", "No severity, no advice", "Compares the records"]) await expect(panel).toContainText(decision);
       }
       await tour.getByRole("button", { name: "Next" }).click();
 
-      // 6. Get someone up to speed
+      // 6. Get someone up to date
       await expect(tour).toContainText("Step 6 of 6");
       await expect(page).toHaveURL(/#\/home\/up-to-speed$/);
       if (size.viewport.width >= 900) {
         const panel = page.getByRole("complementary", { name: "For reviewers" });
-        for (const decision of ["D25", "D28", "D6"]) await expect(panel).toContainText(decision);
+        for (const decision of ["The page behind every fact", "Shown on your phone", "Nothing is sent"]) await expect(panel).toContainText(decision);
       }
       await main.getByRole("link", { name: READER_LINKS.caregiver }).click();
       const cards = cardsFor("caregiver");
@@ -297,7 +299,7 @@ for (const size of SIZES) {
       await tour.getByRole("button", { name: "Finish tour" }).click();
 
       // The recap ends the tour.
-      await expect(main.getByRole("heading", { level: 1, name: "What you just saw" })).toBeVisible();
+      await expect(main.getByRole("heading", { level: 1, name: "Tour recap" })).toBeVisible();
       await expect(tour).toContainText("Step 6 of 6");
       await settle(page);
       await page.screenshot({ path: `${SHOTS}/tour-recap-${size.name}.png` });
@@ -322,7 +324,7 @@ for (const size of SIZES) {
       await tour.getByRole("button", { name: "Next" }).click();
       // Finish tour shows the recap first, so the tour never just vanishes. A second tap ends it on the summary.
       await tour.getByRole("button", { name: "Finish tour" }).click();
-      await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "What you just saw" })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Tour recap" })).toBeVisible();
       await expect(tour).toContainText("Step 6 of 6");
       await tour.getByRole("button", { name: "Finish tour" }).click();
       await expect(tour).toHaveCount(0);

@@ -50,7 +50,7 @@ describe("buildUpToSpeed", () => {
   const view = viewFor("clara");
   const summary = buildSummary(view);
 
-  it("gives all three readers the same set of facts (E8)", () => {
+  it("gives all three readers the same set of facts", () => {
     const [doctor, caregiver, family] = READERS.map((reader) => factIdsOf(cardsFor(reader)));
     expect(doctor?.length).toBeGreaterThan(0);
     expect(caregiver).toEqual(doctor);
@@ -83,23 +83,23 @@ describe("buildUpToSpeed", () => {
   it("orders and names the cards for each reader", () => {
     expect(cardsFor("doctor").map((card) => card.title)).toEqual([
       "Prescribed medicines and doses",
-      "Not prescribed. Said by family",
+      "Said by family. Not in a record.",
       "Conditions",
       "Recent hospital stay and results",
       "Open questions",
       "Care team and places",
     ]);
     expect(cardsFor("caregiver").map((card) => card.title)).toEqual([
-      "What is prescribed each day",
-      "Not prescribed. Said by family",
-      "What changed recently",
+      "Prescribed for each day",
+      "Said by family. Not in a record.",
+      "Recent changes",
       "Questions for the doctor or pharmacist",
       "Stevie's conditions",
-      "Which clinics to call",
+      "Clinics to call",
     ]);
     expect(cardsFor("family").map((card) => card.title)).toEqual([
-      "What happened recently",
-      "What is coming up",
+      "Recent events",
+      "Coming up",
       "Stevie's health in short",
     ]);
   });
@@ -175,7 +175,7 @@ describe("buildUpToSpeed", () => {
 describe("get someone up to speed, the screen", () => {
   it("asks who is reading, with three choices", () => {
     renderApp("/home/up-to-speed");
-    expect(screen.getByRole("heading", { level: 1, name: "Who are you getting up to speed?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Who are you bringing up to date?" })).toBeTruthy();
     const main = within(screen.getByRole("main"));
     expect(main.getByRole("link", { name: /^A new doctor/ })).toBeTruthy();
     expect(main.getByRole("link", { name: /^A new caregiver \(Sam, visiting\)/ })).toBeTruthy();
@@ -194,7 +194,7 @@ describe("get someone up to speed, the screen", () => {
     const next = () => within(screen.getByRole("navigation", { name: "Cards" })).getByRole("button", { name: "Next card" });
     for (const card of cards) {
       expect(main.getByRole("heading", { level: 1, name: card.title })).toBeTruthy();
-      // What the family said is on no paper, so that one card has no chip (D32).
+      // What the family said is on no paper, so that one card has no chip.
       const chips = main.queryAllByRole("button", { name: /^Sources? for / });
       if (card.id === "family") expect(chips).toHaveLength(0);
       else expect(chips.length).toBeGreaterThan(0);
@@ -202,7 +202,7 @@ describe("get someone up to speed, the screen", () => {
       expect(main.getByText("Shown on your phone. Nothing is sent.")).toBeTruthy();
       fireEvent.click(next());
     }
-    expect(main.getByRole("heading", { level: 1, name: "What you just saw" })).toBeTruthy();
+    expect(main.getByRole("heading", { level: 1, name: "Tour recap" })).toBeTruthy();
     expect(main.getAllByRole("listitem").length).toBeGreaterThanOrEqual(4);
     expect(next().hasAttribute("disabled")).toBe(true);
   });
@@ -219,7 +219,7 @@ describe("get someone up to speed, the screen", () => {
     fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(title()).toBe(titles[0]);
     for (let step = 0; step < 6; step += 1) fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(title()).toBe("What you just saw");
+    expect(title()).toBe("Tour recap");
   });
 
   it("turns the card on a sideways swipe, not on a scroll", () => {
@@ -249,7 +249,7 @@ describe("get someone up to speed, the screen", () => {
     renderApp("/home/up-to-speed?reader=caregiver", { tourStep: 6 });
     const tour = () => within(screen.getByRole("region", { name: "Guided tour" }));
     fireEvent.click(tour().getByRole("button", { name: "Finish tour" }));
-    expect(screen.getByRole("heading", { level: 1, name: "What you just saw" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Tour recap" })).toBeTruthy();
     expect(within(screen.getByRole("main")).getAllByRole("listitem")).toHaveLength(5);
     fireEvent.click(tour().getByRole("button", { name: "Finish tour" }));
     expect(screen.getByRole("heading", { level: 1, name: "Stevie's summary" })).toBeTruthy();
@@ -266,10 +266,10 @@ describe("get someone up to speed, the screen", () => {
   it("shows the caregiver the family's word as the family's word", () => {
     renderApp("/home/up-to-speed?reader=caregiver");
     const main = within(screen.getByRole("main"));
-    expect(main.getByRole("heading", { level: 1, name: "What is prescribed each day" })).toBeTruthy();
+    expect(main.getByRole("heading", { level: 1, name: "Prescribed for each day" })).toBeTruthy();
     expect(main.getByText("Stopped, says Clara")).toBeTruthy();
     fireEvent.click(main.getByRole("button", { name: "Next card" }));
     expect(main.getByText("Acetaminophen")).toBeTruthy();
-    expect(main.getByText("No paper")).toBeTruthy();
+    expect(main.getByText("Not in a record")).toBeTruthy();
   });
 });

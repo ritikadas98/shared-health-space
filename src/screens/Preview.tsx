@@ -34,7 +34,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 }
 
 function titleOf(papers: Paper[], source: SourceRef): string {
-  return papers.find((paper) => paper.id === source.paperId)?.title ?? "A paper";
+  return papers.find((paper) => paper.id === source.paperId)?.title ?? "A record";
 }
 
 export function Preview() {
@@ -60,7 +60,7 @@ export function Preview() {
           Back to the app
         </Link>
         <h1 className="mt-3 text-2xl font-medium">Components</h1>
-        <p className="mt-1 text-ink-muted">Every shared part, for review. Data is read as the current viewer.</p>
+        <p className="mt-1 text-ink-muted">The shared parts, for review. Each reads data as the current viewer.</p>
       </header>
 
       <Section title="Person colours" note="One colour per person: pastel fill, darker text of the same hue. Used on avatars, the space switcher, tags and the People tab.">
@@ -85,7 +85,7 @@ export function Preview() {
         </ul>
       </Section>
 
-      <Section title="Section icon tiles" note="Soft tints for the summary's sections. No red, amber or green on anything medical.">
+      <Section title="Section icon tiles" note="Soft tints for the summary's sections. No traffic-light colours on anything medical.">
         <ul className="grid gap-3 sm:grid-cols-2">
           {SECTION_KINDS.map((kind) => (
             <li key={kind} className="flex items-center gap-3 rounded-card border border-line bg-surface p-3">
@@ -99,7 +99,7 @@ export function Preview() {
         </ul>
       </Section>
 
-      <Section title="Button" note="Primary is black and fully rounded. Secondary is an outline.">
+      <Section title="Button" note="Primary is black and pill-shaped. Secondary is an outline.">
         <div className="flex flex-wrap items-center gap-3">
           <Button>Primary</Button>
           <Button variant="secondary">Secondary</Button>
@@ -125,7 +125,7 @@ export function Preview() {
         </div>
       </Section>
 
-      <Section title="SourceChip" note="One chip per line, with a paper count. A line with no source gets no chip.">
+      <Section title="SourceChip" note="One chip per line, with a record count. A line with no source gets no chip.">
         <ul className="space-y-2">
           {sampleMedicines.map((medicine, index) => (
             <li key={`${medicine.ingredient}-${index}`}>
@@ -151,8 +151,8 @@ export function Preview() {
             </li>
           )}
           <li>
-            A medicine whose paper is not shared
-            <SourceChip cites={[]} about="a medicine whose paper is not shared" onOpen={setOpened} />
+            A medicine whose record is not shared
+            <SourceChip cites={[]} about="a medicine whose record is not shared" onOpen={setOpened} />
             <span className="text-sm text-ink-muted"> (no chip is drawn here)</span>
           </li>
         </ul>
@@ -161,7 +161,7 @@ export function Preview() {
         </p>
       </Section>
 
-      <Section title="Tag" note="What people said, kept apart from what was read from a paper. A named person's tag takes their colour.">
+      <Section title="Tag" note="What people said, kept apart from what the AI read in a record. A named person's tag takes their colour.">
         <div className="flex flex-wrap items-center gap-2">
           <Tag kind="family" />
           <Tag kind="no-paper" />
@@ -188,14 +188,14 @@ export function Preview() {
         </div>
       </Section>
 
-      <Section title="PaperView" note="A cited passage gets the teal tint. An unreadable line is flagged, not guessed.">
+      <Section title="PaperView" note="A cited passage gets the teal tint. A line the AI could not read gets a flag.">
         <div className="grid items-start gap-4 sm:grid-cols-2">
           {discharge && <PaperView paper={discharge} highlightPassageId={opened?.paperId === discharge.id ? opened.passageId : "ds-metoprolol"} />}
           {prescription && <PaperView paper={prescription} />}
         </div>
       </Section>
 
-      <Section title="Avatars, switch and viewer switch">
+      <Section title="Avatars and switches">
         <div className="grid items-start gap-6 sm:grid-cols-2">
           <div className="space-y-4">
             <AvatarStack people={PEOPLE} />

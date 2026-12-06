@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "../src/App";
@@ -8,9 +10,8 @@ import { PaperView } from "../src/components/PaperView";
 import { SourceChip } from "../src/components/SourceChip";
 import { Avatar } from "../src/components/Avatar";
 import { Tag } from "../src/components/Tag";
-import { DECISIONS } from "../src/content/decisions";
+import { DECISIONS, DECISION_NAMES } from "../src/content/decisions";
 import { EXPLAIN, explainFor } from "../src/content/explain";
-import { TOUR_STEPS } from "../src/content/tour";
 import { PAPER_IDS, getPaper } from "../src/data/papers";
 import { PEOPLE, getPerson } from "../src/data/people";
 import { personColor } from "../src/lib/personColor";
@@ -47,7 +48,7 @@ describe("SourceChip", () => {
   it("with one paper, names it and opens it straight away", () => {
     const onOpen = vi.fn();
     render(<SourceChip cites={[discharge]} about="apixaban 5 mg twice daily" onOpen={onOpen} />);
-    const chip = screen.getByRole("button", { name: "Source for apixaban 5 mg twice daily: 1 paper · Hospital discharge" });
+    const chip = screen.getByRole("button", { name: "Source for apixaban 5 mg twice daily: 1 record · Hospital discharge" });
     fireEvent.click(chip);
     expect(onOpen).toHaveBeenCalledWith(discharge.source);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -56,12 +57,12 @@ describe("SourceChip", () => {
   it("with several papers, shows the count and opens a list to pick from", () => {
     const onOpen = vi.fn();
     render(<SourceChip cites={[discharge, heartNote]} about="apixaban 5 mg twice daily" onOpen={onOpen} />);
-    const chip = screen.getByRole("button", { name: "Sources for apixaban 5 mg twice daily: 2 papers" });
-    expect(chip.textContent).toContain("2 papers");
+    const chip = screen.getByRole("button", { name: "Sources for apixaban 5 mg twice daily: 2 records" });
+    expect(chip.textContent).toContain("2 records");
     fireEvent.click(chip);
     expect(onOpen).not.toHaveBeenCalled();
 
-    const dialog = screen.getByRole("dialog", { name: /^2 papers say this/ });
+    const dialog = screen.getByRole("dialog", { name: /^2 records say this/ });
     const options = within(dialog).getAllByRole("listitem");
     expect(options.map((option) => option.textContent)).toEqual(["Hospital discharge24 Nov 2026", "Heart doctor's note1 Dec 2026"]);
     // Focus moves into the list, and stays in.
@@ -74,7 +75,7 @@ describe("SourceChip", () => {
   it("closes the list with Escape and returns focus to the chip", () => {
     const onOpen = vi.fn();
     render(<SourceChip cites={[discharge, heartNote]} about="apixaban" onOpen={onOpen} />);
-    const chip = screen.getByRole("button", { name: "Sources for apixaban: 2 papers" });
+    const chip = screen.getByRole("button", { name: "Sources for apixaban: 2 records" });
     fireEvent.click(chip);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -89,18 +90,18 @@ describe("SourceChip", () => {
 });
 
 describe("CoverageLine", () => {
-  it("says what was read, what was not, and the private sentence", () => {
+  it("says what was read and the private sentence, and leaves an unreadable line to its own record", () => {
     const { container } = render(<CoverageLine coverage={{ papersRead: 6, unreadableParts: 1 }} />);
-    expect(container.textContent).toContain("6 papers read.");
-    expect(container.textContent).toContain("1 part could not be read.");
-    expect(container.textContent).toContain("The patient may keep some papers private.");
+    expect(container.textContent).toContain("6 records read.");
+    expect(container.textContent).not.toContain("could not be read");
+    expect(container.textContent).toContain("The patient may keep some records private.");
   });
 
   it("keeps the private sentence when nothing was unreadable", () => {
     const { container } = render(<CoverageLine coverage={{ papersRead: 1, unreadableParts: 0 }} />);
-    expect(container.textContent).toContain("1 paper read.");
+    expect(container.textContent).toContain("1 record read.");
     expect(container.textContent).not.toContain("could not be read");
-    expect(container.textContent).toContain("The patient may keep some papers private.");
+    expect(container.textContent).toContain("The patient may keep some records private.");
   });
 });
 
@@ -135,12 +136,12 @@ describe("PaperView", () => {
 });
 
 describe("explain copy", () => {
-  it("names a decision number for each of the five tabs", () => {
+  it("names a decision for each of the five tabs", () => {
     for (const tab of ["home", "chats", "records", "accounts", "people"]) {
       const entry = EXPLAIN[tab];
       expect(entry, tab).toBeDefined();
       expect(entry?.decisions.length).toBeGreaterThanOrEqual(1);
-      expect(entry?.decisions.every((decision) => /^D\d+$/.test(decision))).toBe(true);
+      expect(entry?.decisions.every((decision) => /^[a-z]+(-[a-z]+)*$/.test(decision) && decision in DECISION_NAMES)).toBe(true);
     }
   });
 
@@ -164,10 +165,52 @@ describe("explain copy", () => {
   });
 
   it("never shows a decision log number on screen", () => {
-    for (const route of ["/intro", "/start", "/home", "/home/disagree", "/home/up-to-speed", "/people", "/people/invite"]) {
+    for (const route of [
+      "/intro",
+      "/start",
+      "/home",
+      "/home/disagree",
+      "/home/up-to-speed",
+      "/home/changes",
+      "/chats",
+      "/people",
+      "/people/invite",
+      "/records",
+      "/records/add",
+      "/records/read",
+      "/records/explained",
+      `/records/${PAPER_IDS.handwrittenPrescription}`,
+    ]) {
       const { unmount } = renderApp(route);
       expect(document.body.textContent ?? "", route).not.toMatch(/\bD\d{1,2}\b/);
       unmount();
+    }
+  });
+
+  it("keeps planning ids and long dashes out of every file that is pushed", () => {
+    // Decision, opportunity and assumption ids belong to local planning notes.
+    const planningId = /\b[ADEOS][0-9]{1,2}\b/;
+    const longDash = String.fromCharCode(0x2014);
+    const root = process.cwd();
+    const skipped = new Set(["node_modules", "dist", "test-results", "playwright-report", "screenshots", "tasks", ".git"]);
+    const isText = /\.(ts|tsx|js|css|html|md|yml|txt)$|^\.gitignore$/;
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+        if (skipped.has(entry.name) || entry.name === "SPEC.md") continue;
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (isText.test(entry.name)) files.push(path);
+      }
+    };
+    walk("");
+    expect(files.length).toBeGreaterThan(100);
+    for (const file of [...files, "package.json"]) {
+      const lines = readFileSync(join(root, file), "utf8").split("\n");
+      lines.forEach((line, index) => {
+        expect(line, `${file}:${index + 1}`).not.toMatch(planningId);
+        expect(line.includes(longDash), `${file}:${index + 1}`).toBe(false);
+      });
     }
   });
 
@@ -175,31 +218,49 @@ describe("explain copy", () => {
     renderApp("/home/disagree");
     const panel = within(screen.getByRole("complementary", { name: "For reviewers" }));
     expect(panel.getByRole("heading", { name: "Questions for the next visit" })).toBeTruthy();
-    expect(panel.queryByText(DECISIONS.D18 ?? "")).toBeNull();
+    expect(panel.queryByText(DECISIONS["no-severity-no-advice"] ?? "")).toBeNull();
     const tag = panel.getByRole("button", { name: "Why: No severity, no advice" });
     expect(tag.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(tag);
     expect(tag.getAttribute("aria-expanded")).toBe("true");
-    expect(panel.getByText(DECISIONS.D18 ?? "")).toBeTruthy();
+    expect(panel.getByText(DECISIONS["no-severity-no-advice"] ?? "")).toBeTruthy();
     fireEvent.click(panel.getByRole("button", { name: "Why: AI reads, rules compare" }));
-    expect(panel.queryByText(DECISIONS.D18 ?? "")).toBeNull();
-    expect(panel.getByText(DECISIONS.D11 ?? "")).toBeTruthy();
+    expect(panel.queryByText(DECISIONS["no-severity-no-advice"] ?? "")).toBeNull();
+    expect(panel.getByText(DECISIONS["ai-reads-rules-compare"] ?? "")).toBeTruthy();
     fireEvent.click(panel.getByRole("button", { name: "Why: AI reads, rules compare" }));
-    expect(panel.queryByText(DECISIONS.D11 ?? "")).toBeNull();
+    expect(panel.queryByText(DECISIONS["ai-reads-rules-compare"] ?? "")).toBeNull();
   });
 
-  it("with explain mode off, the panel is a slim strip: view as, the tour and restart", () => {
+  it("with explain mode off, the panel is a slim strip: view as, the tour and restart", async () => {
     renderApp("/home");
     const aside = screen.getByRole("complementary", { name: "For reviewers" });
     fireEvent.click(within(aside).getByRole("switch", { name: "Explain mode" }));
+    // The panel cross-fades, so the strip arrives after a short fade.
+    await waitFor(() => expect(within(screen.getByRole("complementary", { name: "For reviewers" })).queryByRole("heading")).toBeNull());
     const strip = within(screen.getByRole("complementary", { name: "For reviewers" }));
-    expect(strip.queryByRole("heading")).toBeNull();
     expect(strip.queryByRole("button", { name: /^Why:/ })).toBeNull();
     expect(strip.getAllByRole("radio")).toHaveLength(2);
     expect(strip.getAllByRole("button").map((button) => button.textContent)).toEqual(["Start the tour", "Restart story"]);
     // The switch stays, so the notes can be turned back on.
     fireEvent.click(strip.getByRole("switch", { name: "Explain mode" }));
-    expect(within(screen.getByRole("complementary", { name: "For reviewers" })).getByRole("heading", { name: "The summary" })).toBeTruthy();
+    await waitFor(() =>
+      expect(within(screen.getByRole("complementary", { name: "For reviewers" })).getByRole("heading", { name: "The summary" })).toBeTruthy(),
+    );
+  });
+});
+
+describe("reload mid-tour", () => {
+  it("lands on the intro with no stale tour bar, and the tour can start again", async () => {
+    render(
+      <MemoryRouter initialEntries={["/intro"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <StoryProvider initial={{ ...initialStory(), tourStep: 3 }}>
+          <App />
+        </StoryProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("region", { name: "Guided tour" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Take the 3-minute tour" }));
+    await waitFor(() => expect(screen.getByRole("region", { name: "Guided tour" }).textContent).toContain("Step 1 of"));
   });
 });
 
@@ -228,12 +289,14 @@ describe("app shell", () => {
     expect(screen.getByText("Therapy note")).toBeTruthy();
   });
 
-  it("walks the guided tour forward and back", () => {
+  it("walks the guided tour forward and back", async () => {
     renderApp("/intro");
     fireEvent.click(screen.getByRole("button", { name: "Take the 3-minute tour" }));
-    const tour = screen.getByRole("region", { name: "Guided tour" });
+    // The bar appears once the tour has left the intro.
+    const tour = await screen.findByRole("region", { name: "Guided tour" });
     expect(tour.textContent).toContain("Step 1 of 6");
-    expect(tour.textContent).toContain(`Try this: ${TOUR_STEPS[0]?.hint}`);
+    // The hint names the thing the screen points at.
+    expect(tour.textContent).toContain(`Try this: Pick "For someone I help"`);
     fireEvent.click(within(tour).getByRole("button", { name: "Next" }));
     expect(tour.textContent).toContain("Step 2 of 6");
     expect(screen.getByRole("heading", { level: 1, name: "Invite Stevie" })).toBeTruthy();
@@ -260,17 +323,17 @@ describe("person colours and tags", () => {
     expect(screen.getByText("Stopped, says Clara")).toBeTruthy();
     cleanup();
     render(<Tag kind="no-paper" />);
-    expect(screen.getByText("No paper")).toBeTruthy();
+    expect(screen.getByText("Not in a record")).toBeTruthy();
     expect(document.querySelector('[class*="bg-person-"]')).toBeNull();
   });
 });
 
 describe("explain copy for screens 2 and 3", () => {
-  it("names D27 on start, and D27 and D31 on invite", () => {
+  it("names who can start on start, and adds the one link on invite", () => {
     const decisions = (path: string) => explainFor(path).decisions;
-    expect(decisions("/start")).toContain("D27");
+    expect(decisions("/start")).toContain("either-side-starts");
     expect(explainFor("/people/invite").title).toBe("Invite and accept");
-    expect(decisions("/people/invite")).toEqual(expect.arrayContaining(["D27", "D31"]));
+    expect(decisions("/people/invite")).toEqual(expect.arrayContaining(["either-side-starts", "one-link-no-rewards"]));
     expect(explainFor("/people").title).toBe("People");
   });
 });
@@ -300,7 +363,7 @@ describe("start, invite and accept", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Accept Clara's space for you" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(screen.getByRole("heading", { level: 1, name: "This space is yours now" })).toBeTruthy();
-    expect(screen.getByText("Owner")).toBeTruthy();
+    expect(screen.getByText(/can help, and you choose what she sees\.$/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Switch back to Clara's phone" }));
     expect(status()).toEqual(["done", "done", "done"]);
@@ -315,5 +378,30 @@ describe("start, invite and accept", () => {
     fireEvent.click(stevie);
     expect(screen.getByRole("heading", { level: 1, name: "Nothing to accept yet" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+  });
+});
+
+describe("menu nudge on a phone", () => {
+  it("shows a note and a dot until the menu is first opened, then never again this visit", async () => {
+    window.sessionStorage.removeItem("shs-menu-nudge-done");
+    const { TopBar } = await import("../src/components/TopBar");
+    const { createRef } = await import("react");
+    const { StoryProvider } = await import("../src/state/story");
+    const opened: number[] = [];
+    const ui = (
+      <MemoryRouter>
+        <StoryProvider>
+          <TopBar onOpenMenu={() => opened.push(1)} menuButtonRef={createRef()} />
+        </StoryProvider>
+      </MemoryRouter>
+    );
+    const first = render(ui);
+    const note = first.getByText("Why this screen? It's in the menu.");
+    fireEvent.click(note);
+    expect(opened).toHaveLength(1);
+    expect(first.queryByText("Why this screen? It's in the menu.")).toBeNull();
+    first.unmount();
+    const second = render(ui);
+    expect(second.queryByText("Why this screen? It's in the menu.")).toBeNull();
   });
 });

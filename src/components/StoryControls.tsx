@@ -89,7 +89,7 @@ export function StoryControls({ onDone, compact = false }: StoryControlsProps) {
         {tourButton}
       </div>
 
-      <nav aria-label="Privacy screens">
+      <nav aria-label={onDone ? "Privacy screens, in the menu" : "Privacy screens"}>
         <p className="text-sm font-medium text-ink">Privacy</p>
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {PRIVACY_LINKS.map((link) => (
@@ -104,7 +104,7 @@ export function StoryControls({ onDone, compact = false }: StoryControlsProps) {
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">
         {restartButton}
-        <Link to="/preview" onClick={onDone} className="rounded text-sm text-ink underline underline-offset-2">
+        <Link to="/preview" onClick={onDone} className="inline-flex min-h-8 items-center rounded text-sm text-ink underline underline-offset-2">
           Components preview
         </Link>
       </div>

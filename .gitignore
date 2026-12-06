@@ -4,3 +4,7 @@ test-results
 playwright-report
 *.local
 .DS_Store
+SPEC.md
+tasks/
+*.zip
+playwright.mine.config.ts

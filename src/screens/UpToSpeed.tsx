@@ -16,7 +16,7 @@ import { useTour } from "../state/useTour";
 import { OwnSpace } from "./Placeholders";
 
 // Screen 11: get someone up to speed. Pick who is reading, then one topic per
-// card in large type, to show on the phone (D25, D28). The cards come from
+// card in large type, to show on the phone. The cards come from
 // buildUpToSpeed, which gives every reader the same facts. Nothing is sent.
 
 const NOTHING_SENT = "Shown on your phone. Nothing is sent.";
@@ -46,12 +46,13 @@ const READER_WORDS: Record<Reader, { label: string; hint: string; reading: strin
   },
 };
 
-const RECAP = [
-  "The patient owns the space.",
-  "Every fact shows its page.",
-  "Where papers differ, there is a question.",
-  "Anyone can catch up in a minute.",
-  "The patient chooses who sees what.",
+/** What the tour showed, one line each, and the screen that shows it. */
+const RECAP: { line: string; to: string }[] = [
+  { line: "The patient owns the space.", to: "/people" },
+  { line: "Each fact opens the record behind it.", to: "/home" },
+  { line: "Two records that differ give one question for the doctor.", to: "/home/disagree" },
+  { line: "A new reader catches up from a few cards.", to: "/home/up-to-speed" },
+  { line: "The patient chooses who sees what.", to: "/people/sharing" },
 ];
 
 /** In the address, the recap can be named, so the tour can end on it for any reader. */
@@ -82,7 +83,7 @@ function Chooser() {
         Back to the summary
       </Link>
       <header>
-        <h1 className="text-2xl font-medium">Who are you getting up to speed?</h1>
+        <h1 className="text-2xl font-medium">Who are you bringing up to date?</h1>
         <p className="mt-2 text-sm text-ink-muted">Every reader gets the same facts.</p>
       </header>
       <ul className="space-y-3">
@@ -115,24 +116,24 @@ function Chooser() {
 
 function Item({ item }: { item: SpeedItem }) {
   return (
-    <li className="py-4 first:pt-1 last:pb-1">
+    <li className="py-3 first:pt-1 last:pb-1">
       {(item.heading || item.tags.length > 0) && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          {item.heading && <span className="text-xl font-medium">{item.heading}</span>}
+          {item.heading && <span className="text-lg font-medium">{item.heading}</span>}
           {item.tags.map((tag) => (
             <Tag key={`${tag.kind}/${tag.label ?? ""}`} kind={tag.kind} by={tag.by} label={tag.label} />
           ))}
         </p>
       )}
       {item.lines.map((line) => (
-        <p key={line.text} className={`text-lg leading-8 ${item.heading ? "mt-1" : ""}`}>
-          {line.text}{" "}
-          <Chips
-            cites={line.cites}
-            about={item.heading ? `${item.heading.toLowerCase()}, ${line.text}` : line.text}
-            showName={false}
-          />
-        </p>
+        <Chips
+          key={line.text}
+          row={line.text}
+          large
+          cites={line.cites}
+          about={item.heading ? `${item.heading.toLowerCase()}, ${line.text}` : line.text}
+          showName={false}
+        />
       ))}
     </li>
   );
@@ -165,21 +166,29 @@ function Recap() {
       className="rounded-card border border-line bg-surface px-5 py-5 shadow-card"
     >
       <h1 id="speed-title" className="text-2xl font-medium">
-        What you just saw
+        Tour recap
       </h1>
-      <ul className="mt-4 space-y-2.5 text-lg">
-        {RECAP.map((line) => (
-          <li key={line} className="flex items-start gap-3">
-            <span aria-hidden="true" className="mt-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-sunk text-ink">
-              <Check className="size-3" strokeWidth={2.5} />
-            </span>
-            {line}
+      <ul className="mt-3 divide-y divide-line">
+        {RECAP.map(({ line, to }) => (
+          <li key={line}>
+            {/* Each line opens the screen it is about. Leaving this way ends the tour too. */}
+            <Link
+              to={to}
+              onClick={tour.end}
+              className="-mx-2 flex min-h-tap items-center gap-3 rounded-xl px-2 py-2.5 text-base font-medium transition-colors hover:bg-surface-soft"
+            >
+              <span aria-hidden="true" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-sunk text-ink">
+                <Check className="size-3.5" strokeWidth={2.25} />
+              </span>
+              <span className="min-w-0 flex-1">{line}</span>
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} />
+            </Link>
           </li>
         ))}
       </ul>
       <div className="mt-6 flex flex-wrap gap-2">
         <Button
-          {...tour.target(TOUR_STEP, true, "That is the tour. Explore the rest")}
+          {...tour.target(TOUR_STEP, true, "The tour ends here. Explore the rest")}
           onClick={() => {
             tour.end();
             navigate("/home");
@@ -243,7 +252,7 @@ function Cards({ reader, shown }: { reader: Reader; shown: number | typeof RECAP
     return () => window.removeEventListener("keydown", onKey);
   }, [go, index]);
 
-  const title = card ? card.title : "What you just saw";
+  const title = card ? card.title : "Tour recap";
 
   return (
     <div
@@ -293,17 +302,20 @@ function Cards({ reader, shown }: { reader: Reader; shown: number | typeof RECAP
 
       <nav
         aria-label="Cards"
-        className="sticky bottom-0 -mx-4 mt-auto flex items-center gap-3 border-t border-line bg-canvas px-4 py-2.5"
+        className="sticky bottom-0 -mx-4 mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line bg-canvas px-4 py-2.5 tight:static"
       >
-        <Button variant="secondary" size="sm" disabled={index <= 1} onClick={() => go(index - 1)}>
+        <Button variant="secondary" size="sm" className="min-h-tap" disabled={index <= 1} onClick={() => go(index - 1)}>
           <ChevronLeft aria-hidden="true" className="-ml-1 size-4" strokeWidth={2} />
           Previous card
         </Button>
-        <p className="flex-1 text-center text-sm tabular-nums text-ink-muted" aria-hidden="true">
+        <p
+          className="flex-1 whitespace-nowrap text-center text-sm tabular-nums text-ink-muted max-[359px]:order-first max-[359px]:basis-full tight:order-first tight:basis-full"
+          aria-hidden="true"
+        >
           {index} of {total}
         </p>
         {/* On the tour, the bar's "Finish tour" is the next move, so this one stays quiet. */}
-        <Button variant={onTour ? "secondary" : "primary"} size="sm" disabled={index >= total} onClick={() => go(index + 1)}>
+        <Button variant={onTour ? "secondary" : "primary"} size="sm" className="min-h-tap" disabled={index >= total} onClick={() => go(index + 1)}>
           Next card
           <ChevronRight aria-hidden="true" className="-mr-1 size-4" strokeWidth={2} />
         </Button>
@@ -315,7 +327,7 @@ function Cards({ reader, shown }: { reader: Reader; shown: number | typeof RECAP
 export function UpToSpeed() {
   const [params] = useSearchParams();
   const inOwnSpace = useInOwnSpace();
-  if (inOwnSpace) return <OwnSpace title="Get someone up to speed" />;
+  if (inOwnSpace) return <OwnSpace title="Get someone up to date" />;
 
   const reader = params.get("reader");
   if (!isReader(reader)) return <Chooser />;

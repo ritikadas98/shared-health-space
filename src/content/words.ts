@@ -62,3 +62,21 @@ export const RECORD_TYPE_LABELS: Record<RecordType, string> = {
   "mental-health": "Mental health",
   "sexual-health": "Sexual health",
 };
+
+/** Said on a line that could not be read, and only there. The same words wherever the record is shown. */
+export function unreadableLine(lineNumber: number): string {
+  return `Line ${lineNumber} could not be read. Nothing was guessed.`;
+}
+
+/** The record the "Add a record" example walks: a photo of the clinic's handwritten prescription. */
+export const EXAMPLE_PAPER_ID: PaperId = PAPER_IDS.handwrittenPrescription;
+
+/** Said once a response is given, good or bad. */
+export const THANKS = "Thanks. Nothing in the space changed.";
+
+export const FEEDBACK_REASONS = [
+  "Doesn't match the record",
+  "Something's missing",
+  "Hard to understand",
+  "Sounded like medical advice",
+] as const;

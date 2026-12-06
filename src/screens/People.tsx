@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Columns2, Eye, Send } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { PEOPLE, SPACE_OWNER_ID, SPACE_STARTER_ID, getPerson } from "../data/people";
@@ -36,17 +36,18 @@ export function People() {
   const inviteLine = state.accepted
     ? `${owner.firstName} accepted. She owns the space.`
     : state.invite === "not-sent"
-      ? `${owner.firstName} has not been sent a link yet.`
+      ? `${owner.firstName} has no link yet.`
       : `The link is ${state.invite}. ${owner.firstName} has not accepted yet.`;
 
   const links = [
     {
       to: "/people/sharing",
       label: "Who sees what",
+      icon: Eye,
       line: asOwner ? "You choose, person by person" : `${owner.firstName} chooses, person by person`,
     },
-    { to: "/people/two-views", label: "Two views", line: "The same space, seen two ways" },
-    { to: "/people/invite", label: "Invite and accept", line: inviteLine },
+    { to: "/people/two-views", label: "Two views", icon: Columns2, line: "The same space, seen two ways" },
+    { to: "/people/invite", label: "Invite and accept", icon: Send, line: inviteLine },
   ];
 
   return (
@@ -74,9 +75,10 @@ export function People() {
             <li key={link.to}>
               <Link
                 to={link.to}
-                className="flex min-h-tap items-center justify-between gap-3 px-4 py-3 -outline-offset-2 first:rounded-t-card last:rounded-b-card hover:bg-surface-soft"
+                className="flex min-h-tap items-center gap-3 px-4 py-3 -outline-offset-2 first:rounded-t-card last:rounded-b-card hover:bg-surface-soft"
               >
-                <span>
+                <link.icon aria-hidden="true" className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} />
+                <span className="min-w-0 flex-1">
                   <span className="block font-medium">{link.label}</span>
                   <span className="block text-sm text-ink-muted">{link.line}</span>
                 </span>

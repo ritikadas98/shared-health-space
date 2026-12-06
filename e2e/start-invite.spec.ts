@@ -5,11 +5,11 @@ import type { Page } from "@playwright/test";
 // Screens 1 to 3: intro, start a space, invite and accept. The story goes
 // from the intro to an accepted space that Stevie owns, with no rewards.
 
-const SHOTS = "screenshots/task4";
+const SHOTS = "test-results/shots/task4";
 const LABEL = "Concept prototype. Not an OpenAI product";
 const MESSAGE = "Clara invited you to Stevie's health space in ChatGPT. Tap to accept.";
 const OWN_NOTES = "Until Stevie accepts, these are your own notes. Nothing is shared in her name.";
-// Wording that would mean a reward for joining (D31).
+// Wording that would mean a reward for joining.
 const REWARD = /reward|bonus|prize|gift|earn|points|credit|free month|discount|referral/i;
 const SIZES = [
   { name: "390", viewport: { width: 390, height: 844 } },
@@ -61,7 +61,7 @@ for (const size of SIZES) {
       await expect(page.getByText("owned by the patient")).toBeVisible();
       await expect(page.getByText("with the page behind every fact")).toBeVisible();
       await expect(page.getByText(LABEL)).toBeVisible();
-      await expect(page.getByRole("button", { name: "Explore freely" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Explore on your own" })).toBeVisible();
       seen.push(await appText(page));
       await page.screenshot({ path: `${SHOTS}/intro-${size.name}.png` });
 
@@ -73,7 +73,7 @@ for (const size of SIZES) {
       await expect(page.getByRole("heading", { level: 1, name: "Who is this space for?" })).toBeVisible();
       await expect(page.getByRole("radio", { name: /For myself/ })).toBeAttached();
       await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
-      if (laptop) await expect(panel).toContainText("D27");
+      if (laptop) await expect(panel).toContainText("Either side can start");
 
       // Chosen by keyboard: the two choices are one radio group.
       await page.getByRole("radio", { name: /For myself/ }).focus();
@@ -93,8 +93,8 @@ for (const size of SIZES) {
       await expect(page.getByText(OWN_NOTES)).toBeVisible();
       if (laptop) {
         await expect(panel.getByRole("heading", { name: "Invite and accept" })).toBeVisible();
-        await expect(panel).toContainText("D27");
-        await expect(panel).toContainText("D31");
+        await expect(panel).toContainText("Either side can start");
+        await expect(panel).toContainText("One link, no rewards");
       }
       await page.getByRole("button", { name: "Send the link to Stevie" }).click();
       expect(await statusStates(page)).toEqual(["done", "waiting", "waiting"]);
@@ -126,7 +126,7 @@ for (const size of SIZES) {
 
       await page.getByRole("button", { name: "Accept", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: "This space is yours now" })).toBeVisible();
-      await expect(page.getByText("Owner", { exact: true })).toBeVisible();
+      await expect(page.getByText("can help, and you choose what she sees.", { exact: false })).toBeVisible();
       // She owns it: her switcher says "My health".
       await expect(page.getByRole("banner").getByText("My health")).toBeVisible();
       await settle(page);
@@ -168,7 +168,7 @@ for (const size of SIZES) {
 
     test("explore freely goes home with no tour", async ({ page }) => {
       await open(page, "/intro");
-      await page.getByRole("button", { name: "Explore freely" }).click();
+      await page.getByRole("button", { name: "Explore on your own" }).click();
       await expect(page).toHaveURL(/#\/home$/);
       await expect(page.getByRole("region", { name: "Guided tour" })).toHaveCount(0);
     });

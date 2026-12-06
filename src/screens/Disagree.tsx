@@ -4,22 +4,23 @@ import { Link, useNavigate } from "react-router-dom";
 import { sourcePath } from "../components/Chips";
 import { CopyShareButtons } from "../components/CopyShareButtons";
 import { CoverageLine } from "../components/CoverageLine";
-import { FeedbackButtons } from "../components/FeedbackButtons";
+import { Feedback } from "../components/FeedbackSheet";
 import { PrivateNotes } from "../components/PrivateNotes";
+import { PAPER_SHORT_NAMES } from "../content/words";
 import { SPACE_OWNER_ID, getPerson } from "../data/people";
 import { buildDisagreements } from "../lib/disagree";
 import type { Disagreement, MismatchSide } from "../lib/disagree";
 import { formatDate } from "../lib/format";
 import { HEADER_PASSAGE_ID } from "../lib/summary";
-import { useStory, useView } from "../state/story";
+import { useView } from "../state/story";
 import { useInOwnSpace } from "../state/useInOwnSpace";
 import { useTour } from "../state/useTour";
 import { OwnSpace } from "./Placeholders";
 
 // Screen 10: questions for the next visit, one for each place two papers say
 // different things. Each card leads with one short question for the doctor or
-// pharmacist, with the two papers under it as one-line proof (D11, D18, D29).
-// Copy gives the full question, naming both papers. The heading leads with what to do, not with what differs (D36). The cards come from the view's mismatches, which
+// pharmacist, with the two papers under it as one-line proof.
+// Copy gives the full question, naming both papers. The heading leads with what to do, not with what differs. The cards come from the view's mismatches, which
 // come from the fixed rules. This file only lays them out. No severity, no
 // ranking, no advice.
 
@@ -44,7 +45,7 @@ function ProofRow({ side, medicine }: { side: MismatchSide; medicine: string }) 
       <button
         type="button"
         data-side={paper.id}
-        aria-label={`${paper.title}, ${formatDate(paper.date)}: ${says}. See the whole paper about ${medicine.toLowerCase()}`}
+        aria-label={`${paper.title}, ${formatDate(paper.date)}: ${says}. See the whole record about ${medicine.toLowerCase()}`}
         onClick={() => navigate(sourcePath(source), { state: { whole: true } })}
         className="flex min-h-tap w-full items-center gap-3 rounded-xl border border-paper-line bg-paper px-3 py-2 text-left transition-colors hover:bg-surface-sunk"
       >
@@ -53,8 +54,9 @@ function ProofRow({ side, medicine }: { side: MismatchSide; medicine: string }) 
           <span data-says="true" className={notListed ? "block text-sm text-ink-muted" : "block text-sm font-medium text-ink"}>
             {says}
           </span>
-          <span className="block truncate text-xs text-ink-muted">
-            {paper.title} · {formatDate(paper.date)}
+          {/* The short name, and room to wrap, so no record's name is cut off. */}
+          <span className="block text-xs text-ink-muted">
+            {PAPER_SHORT_NAMES[paper.id] ?? paper.title} · {formatDate(paper.date)}
           </span>
         </span>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} />
@@ -70,8 +72,8 @@ function DisagreementCard({ item, tourTarget }: { item: Disagreement; tourTarget
     <li>
       <section aria-label={item.medicine} className="rounded-card border border-line bg-surface p-4 shadow-card">
         <h2 className="text-sm font-medium text-ink-muted">{item.medicine}</h2>
-        <div className="mt-1 flex items-start gap-3">
-          <p data-question="true" className="flex-1 text-base font-medium text-ink">
+        <div className="mt-1 flex flex-wrap items-start gap-3">
+          <p data-question="true" className="min-w-0 flex-1 basis-28 text-base font-medium text-ink">
             {item.shortQuestion}
           </p>
           <CopyShareButtons
@@ -81,7 +83,7 @@ function DisagreementCard({ item, tourTarget }: { item: Disagreement; tourTarget
             tourTarget={tour.target(TOUR_STEP, tourTarget && !copied)}
           />
         </div>
-        <ul aria-label="What each paper says" className="mt-3 grid gap-2 lap:grid-cols-2">
+        <ul aria-label="What each record says" className="mt-3 grid grid-cols-1 gap-2 lap:grid-cols-2">
           {item.sides.map((side) => (
             <ProofRow key={side.paper.id} side={side} medicine={item.medicine} />
           ))}
@@ -93,14 +95,12 @@ function DisagreementCard({ item, tourTarget }: { item: Disagreement; tourTarget
 
 export function Disagree() {
   const view = useView();
-  const { state, actions } = useStory();
   const inOwnSpace = useInOwnSpace();
 
   if (inOwnSpace) return <OwnSpace title={TITLE} />;
 
   const owner = getPerson(SPACE_OWNER_ID);
   const items = buildDisagreements(view, owner.firstName);
-  const feedback = state.feedback[FEEDBACK_ID];
 
   return (
     <div className="space-y-4 px-4 pb-8 pt-3">
@@ -114,11 +114,13 @@ export function Disagree() {
 
       <header>
         <h1 className="text-xl font-medium">{TITLE}</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          {items.length > 0
-            ? `Two papers say different things. ${view.isOwner ? "Your" : `${owner.firstName}'s`} doctor or pharmacist can say which is right.`
-            : "No questions yet. Papers not added, not read, or kept private are not checked."}
-        </p>
+        {/* With questions, the cards say it all. A line here would only repeat them. */}
+        {items.length === 0 && (
+          <p className="mt-1 text-sm text-ink-muted">
+            No questions yet. We only compare records that were added and could be read.
+            {view.isOwner ? "" : ` ${owner.firstName} may keep some private.`}
+          </p>
+        )}
       </header>
 
       <PrivateNotes notes={view.privateNotes} />
@@ -132,16 +134,7 @@ export function Disagree() {
       {/* What was read and what was not. It stays on the page, after the questions. */}
       <CoverageLine coverage={view.coverage} />
 
-      <div className="flex items-center justify-between gap-3 px-1">
-        <p className="text-sm text-ink-muted" aria-live="polite">
-          {feedback ? "Thanks. Nothing in the space changed." : "How was this?"}
-        </p>
-        <FeedbackButtons
-          value={feedback}
-          onGood={() => actions.giveFeedback(FEEDBACK_ID, "good")}
-          onBad={() => actions.giveFeedback(FEEDBACK_ID, "bad")}
-        />
-      </div>
+      <Feedback id={FEEDBACK_ID} />
     </div>
   );
 }

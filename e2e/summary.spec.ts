@@ -13,7 +13,7 @@ import { defaultSharing, getView } from "../src/lib/visibility";
 // The summary and the source view. What each chip should open is worked out
 // from the data, through the same rules the app uses.
 
-const SHOTS = "screenshots/task5";
+const SHOTS = "test-results/shots/task5";
 const STORY_KEY = "shared-health-space.story.v1";
 const SIZES = [
   { name: "390", viewport: { width: 390, height: 844 } },
@@ -53,9 +53,34 @@ async function open(page: Page, hash: string, story: Record<string, unknown> = {
   await settle(page);
 }
 
-async function openEverySection(page: Page) {
-  const closed = page.getByRole("main").locator('h2 > button[aria-expanded="false"]');
-  while ((await closed.count()) > 0) await closed.first().click();
+/** The four section headers, in reading order. Only one section is open at a time. */
+const SECTIONS = [/^Conditions/, /^Prescribed medicines/, /^Recent events/, /^Care team and places/] as const;
+const MEDICINES = SECTIONS[1];
+
+/** Opens one section, which folds the others. Leaves it alone when it is already open. */
+async function openSection(page: Page, name: RegExp) {
+  const header = page.getByRole("main").getByRole("button", { name });
+  if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
+  await expect(header).toHaveAttribute("aria-expanded", "true");
+}
+
+type ChipPlace = { section: RegExp | null; local: number };
+
+/**
+ * Where each chip sits, in reading order: the one in "At a glance" (no
+ * section), then each section's chips. Opens the sections one at a time.
+ * `local` is the chip's place among the chips on screen while its section is open.
+ */
+async function chipPlaces(page: Page): Promise<ChipPlace[]> {
+  const main = page.getByRole("main");
+  const glance = await main.getByRole("region", { name: "At a glance" }).getByRole("button", { name: CHIP }).count();
+  const places: ChipPlace[] = Array.from({ length: glance }, (_, local) => ({ section: null, local }));
+  for (const section of SECTIONS) {
+    await openSection(page, section);
+    const shown = await main.getByRole("button", { name: CHIP }).count();
+    for (let local = glance; local < shown; local += 1) places.push({ section, local });
+  }
+  return places;
 }
 
 async function scrollMainTo(page: Page, top: number) {
@@ -80,11 +105,11 @@ for (const size of SIZES) {
       await open(page, "/home");
       const main = page.getByRole("main");
       await expect(main.getByRole("heading", { level: 1, name: "Stevie's summary" })).toBeVisible();
-      await expect(main.getByText(`Updated from ${claraView.papers.length} papers.`, { exact: false })).toBeVisible();
+      await expect(main.getByText(`Updated from ${claraView.papers.length} records.`, { exact: false })).toBeVisible();
       // Calm by design: at a glance first, and every section folded until tapped.
       const glance = main.getByRole("region", { name: "At a glance" });
       await expect(glance.getByRole("listitem")).toHaveCount(3);
-      await expect(glance).toContainText("Back from hospital on 24 Nov. A new blood thinner was started.");
+      await expect(glance).toContainText("Back from hospital on 24 Nov. The hospital started a new blood thinner.");
       await expect(glance).toContainText("Clara and Sam are helping");
       for (const name of [/^Conditions/, /^Prescribed medicines/, /^Recent events/, /^Care team and places/]) {
         await expect(main.getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
@@ -93,19 +118,30 @@ for (const size of SIZES) {
       // The entry to the questions: a count from the rules, and no colour or word of severity.
       expect(claraView.mismatches).toHaveLength(3);
       await expect(glance.getByText("3 questions for Stevie's next visit")).toBeVisible();
-      await expect(glance.getByText("Two papers say different things")).toBeVisible();
+      await expect(glance.getByText("Two records say different things")).toBeVisible();
       await expect(main.getByRole("link", { name: "See the questions" })).toHaveAttribute("href", "#/home/disagree");
 
-      await openEverySection(page);
+      // One section at a time: opening a second folds the first.
+      await openSection(page, SECTIONS[0]);
+      await openSection(page, MEDICINES);
+      await expect(main.getByRole("button", { name: SECTIONS[0] })).toHaveAttribute("aria-expanded", "false");
+      await expect(main.locator('h2 > button[aria-expanded="true"]')).toHaveCount(1);
+
+      // Section by section, every line's chip is found while its section is open.
+      const places = await chipPlaces(page);
+      expect(places).toHaveLength(claraChips.length);
       const chips = main.getByRole("button", { name: CHIP });
-      await expect(chips).toHaveCount(claraChips.length);
       // Every cite of the summary sits behind one of the chips.
       const cites = claraChips.flatMap((group, index) => group.map((cite, place) => ({ cite, index, place, of: group.length })));
       expect(cites).toHaveLength(claraSummary.cites.length + 1);
 
       for (const { cite, index, place, of } of cites) {
-        const chip = chips.nth(index);
-        await expect(chip).toContainText(of === 1 ? "1 paper" : `${of} papers`);
+        const at = places[index];
+        if (!at) throw new Error(`No chip ${index}`);
+        if (at.section) await openSection(page, at.section);
+        const shown = await chips.count();
+        const chip = chips.nth(at.local);
+        await expect(chip).toContainText(of === 1 ? "1 record" : `${of} records`);
         await chip.scrollIntoViewIfNeeded();
         const before = await main.evaluate((el) => el.scrollTop);
         await chip.click();
@@ -128,8 +164,8 @@ for (const size of SIZES) {
         await main.getByRole("button", { name: "Back" }).click();
         await expect(page).toHaveURL(/#\/home$/);
         await expect(main.getByRole("heading", { level: 1, name: "Stevie's summary" })).toBeAttached();
-        // The same place: sections still open, and the scroll where it was.
-        await expect(chips).toHaveCount(claraChips.length);
+        // The same place: the section still open, and the scroll where it was.
+        await expect(chips).toHaveCount(shown);
         await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(before);
       }
     });
@@ -137,13 +173,14 @@ for (const size of SIZES) {
     test("as Clara, family items are tagged apart and the hidden therapy note leaves no trace", async ({ page }) => {
       await open(page, "/home");
       const main = page.getByRole("main");
-      await openEverySection(page);
+      await openSection(page, MEDICINES);
       await expect(main.getByText("Stopped, says Clara")).toBeVisible();
-      await expect(main.getByText("No paper", { exact: true })).toBeVisible();
+      await expect(main.getByText("Not in a record", { exact: true })).toBeVisible();
       await expect(main.getByText("Taken from the drugstore, says Clara")).toBeVisible();
-      await expect(main.getByText("The patient may keep some papers private.")).toBeVisible();
+      await expect(main.getByText("The patient may keep some records private.")).toBeVisible();
 
-      const text = await main.innerText();
+      // Text that is in the page but folded away counts too.
+      const text = (await main.evaluate((node) => node.textContent)) ?? "";
       for (const trace of [therapy.title, therapy.source]) expect(text).not.toContain(trace);
       const sertraline = main.getByRole("listitem").filter({ hasText: "Sertraline" });
       await expect(sertraline).toContainText("50 mg, once daily");
@@ -151,7 +188,7 @@ for (const size of SIZES) {
 
       // Typing the paper's address gives the same plain line, with no title.
       await page.goto(`./#/home/source/${PAPER_IDS.therapyNote}/th-sertraline`);
-      await expect(main.getByText("This paper is not shared with you")).toBeVisible();
+      await expect(main.getByText("This record is not shared with you")).toBeVisible();
       expect(await main.innerText()).not.toContain(therapy.title);
     });
 
@@ -160,7 +197,7 @@ for (const size of SIZES) {
       const main = page.getByRole("main");
       for (const [label, url] of [
         ["See the questions", /#\/home\/disagree$/],
-        ["Get someone up to speed", /#\/home\/up-to-speed$/],
+        ["Get someone up to date", /#\/home\/up-to-speed$/],
         ["What changed", /#\/home\/changes$/],
       ] as const) {
         await main.getByRole("link", { name: new RegExp(`^${label}`) }).click();
@@ -203,8 +240,10 @@ for (const size of SIZES) {
 
     test("axe finds no serious or critical issues on the summary and a source", async ({ page }) => {
       await open(page, "/home");
-      await openEverySection(page);
-      await expectNoBlockingAxeIssues(page, `/home at ${size.name}`);
+      for (const section of SECTIONS) {
+        await openSection(page, section);
+        await expectNoBlockingAxeIssues(page, `/home at ${size.name}, ${section.source.slice(1)} open`);
+      }
       await page.goto(`./#/home/source/${PAPER_IDS.dischargeSummary}/ds-metoprolol`);
       await settle(page);
       await expectNoBlockingAxeIssues(page, `/home/source at ${size.name}`);
@@ -217,9 +256,9 @@ for (const size of SIZES) {
       await page.screenshot({ path: `${SHOTS}/home-clara-medicines-${size.name}.png` });
       await scrollMainTo(page, 5000);
       await page.screenshot({ path: `${SHOTS}/home-clara-end-${size.name}.png` });
-      await openEverySection(page);
+      await openSection(page, MEDICINES);
       await scrollMainTo(page, 5000);
-      await page.screenshot({ path: `${SHOTS}/home-clara-all-open-end-${size.name}.png` });
+      await page.screenshot({ path: `${SHOTS}/home-clara-medicines-open-end-${size.name}.png` });
 
       await page.goto(`./#/home/source/${PAPER_IDS.dischargeSummary}/ds-metoprolol`);
       await settle(page);

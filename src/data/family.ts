@@ -1,7 +1,7 @@
 import type { FamilyReportedItem } from "../lib/types";
 
 // What the family said. These are not paper facts. They have no source
-// passage, and they must never be passed to the mismatch rules (D32).
+// passage, and they must never be passed to the mismatch rules.
 
 export const FAMILY_ITEMS: FamilyReportedItem[] = [
   {
@@ -18,6 +18,6 @@ export const FAMILY_ITEMS: FamilyReportedItem[] = [
     kind: "taken-no-paper",
     reportedBy: "clara",
     reportedOn: "2026-12-04",
-    text: "Stevie takes acetaminophen from the drugstore, says Clara. It is on no paper.",
+    text: "Stevie takes acetaminophen from the drugstore, says Clara. It is not in a record.",
   },
 ];

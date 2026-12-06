@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 // The shell: five tabs, the concept label, keyboard reach, an axe check, and
 // screenshots at phone and laptop sizes for review.
 
-const SHOTS = "screenshots/task3";
+const SHOTS = "test-results/shots/task3";
 const LABEL = "Concept prototype. Not an OpenAI product";
 const TABS = ["Home", "Chats", "Records", "Accounts", "People"];
 const SIZES = [
@@ -49,7 +49,7 @@ for (const size of SIZES) {
       await expect(page.getByRole("button", { name: "Good response" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Bad response" })).toBeVisible();
       await expect(page.getByText("Could not be read", { exact: true })).toBeVisible();
-      await expect(page.getByText("The patient may keep some papers private.")).toBeVisible();
+      await expect(page.getByText("The patient may keep some records private.")).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/preview-${size.name}.png`, fullPage: true });
     });
 
@@ -135,7 +135,7 @@ test.describe("viewer switch and explain panel on a laptop", () => {
     await open(page, "/records");
     const panel = page.getByRole("complementary", { name: "For reviewers" });
     await expect(panel.getByRole("heading", { name: "Records" })).toBeVisible();
-    await expect(panel).toContainText("D19");
+    await expect(panel).toContainText("Easy to add a record");
 
     // Clara does not see the therapy note. Stevie does.
     const main = page.getByRole("main");
@@ -147,9 +147,11 @@ test.describe("viewer switch and explain panel on a laptop", () => {
     const explain = panel.getByRole("switch", { name: "Explain mode" });
     await expect(explain).toHaveAttribute("aria-checked", "true");
     await explain.click();
+    // The panel cross-fades: the full panel's switch leaves as the strip's arrives.
+    await expect(explain).toHaveCount(1);
     await expect(explain).toHaveAttribute("aria-checked", "false");
     await expect(panel.getByRole("heading", { name: "Records" })).toHaveCount(0);
-    await expect(panel).not.toContainText("D19");
+    await expect(panel).not.toContainText("Easy to add a record");
     // The slim strip keeps the story controls and leaves the stage to the phone.
     await expect(panel.getByRole("radio")).toHaveCount(2);
     await expect(panel.getByRole("button", { name: "Start the tour" })).toBeVisible();
@@ -182,7 +184,7 @@ test.describe("reduced motion", () => {
       requestAnimationFrame(sample);
     });
     await page.getByRole("link", { name: "Chats" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Chats" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Ask a follow-up" })).toBeVisible();
     await page.waitForTimeout(700);
     const seen = await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
     expect(seen.length).toBeGreaterThan(5);

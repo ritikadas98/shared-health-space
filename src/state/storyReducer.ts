@@ -15,6 +15,9 @@ export type SpaceId = "stevie" | "own";
 
 export type FeedbackValue = "good" | "bad";
 
+/** What a person said was wrong with a response. Kept for the session and sent nowhere. */
+export type FeedbackDetail = { reason: string | null; note: string };
+
 /** A family-reported item is shown until the family takes it back. */
 export type FamilyStatus = "reported" | "withdrawn";
 
@@ -26,7 +29,7 @@ export type StoryState = {
   spaceId: SpaceId;
   /** True once Stevie has accepted the invite and owns the space. */
   accepted: boolean;
-  /** The one link Clara texts to Stevie (D31). */
+  /** The one link Clara texts to Stevie. */
   invite: InviteStatus;
   /** The patient's choices. Hidden papers and hidden medicines live in here. */
   sharing: SharingChoices;
@@ -36,6 +39,8 @@ export type StoryState = {
   familyStatus: Record<string, FamilyStatus>;
   /** Good or bad response given, by the id of the thing rated (such as "summary"). */
   feedback: Record<string, FeedbackValue>;
+  /** What was wrong, by the same id. Only a bad response has one. */
+  feedbackDetail: Record<string, FeedbackDetail>;
   explainMode: boolean;
   /** 1 to 6 while on the guided tour. Null when exploring freely. */
   tourStep: number | null;
@@ -55,7 +60,7 @@ export type StoryAction =
   | { type: "set-ingredient-hidden"; ingredient: string; hidden: boolean }
   | { type: "confirm-name"; ingredient: string }
   | { type: "set-family-status"; itemId: string; status: FamilyStatus }
-  | { type: "give-feedback"; targetId: string; value: FeedbackValue }
+  | { type: "give-feedback"; targetId: string; value: FeedbackValue; detail?: FeedbackDetail }
   | { type: "set-explain-mode"; on: boolean }
   | { type: "set-tour-step"; step: number | null }
   | { type: "restart" };
@@ -70,6 +75,7 @@ export function initialStory(): StoryState {
     confirmedNames: [],
     familyStatus: Object.fromEntries(FAMILY_ITEMS.map((item) => [item.id, "reported" as const])),
     feedback: {},
+    feedbackDetail: {},
     explainMode: true,
     tourStep: null,
   };
@@ -144,8 +150,13 @@ export function storyReducer(state: StoryState, action: StoryAction): StoryState
       return { ...state, confirmedNames: withOrWithout(state.confirmedNames, action.ingredient, true) };
     case "set-family-status":
       return { ...state, familyStatus: { ...state.familyStatus, [action.itemId]: action.status } };
-    case "give-feedback":
-      return { ...state, feedback: { ...state.feedback, [action.targetId]: action.value } };
+    case "give-feedback": {
+      // A new rating replaces the old one, and what was said about the old one goes with it.
+      const feedbackDetail = { ...state.feedbackDetail };
+      delete feedbackDetail[action.targetId];
+      if (action.value === "bad" && action.detail) feedbackDetail[action.targetId] = action.detail;
+      return { ...state, feedback: { ...state.feedback, [action.targetId]: action.value }, feedbackDetail };
+    }
     case "set-explain-mode":
       return { ...state, explainMode: action.on };
     case "set-tour-step": {
@@ -193,6 +204,9 @@ export function loadStory(storage: Pick<Storage, "getItem"> | undefined): StoryS
         ? { ...fresh.familyStatus, ...(saved.familyStatus as Record<string, FamilyStatus>) }
         : fresh.familyStatus,
       feedback: isRecord(saved.feedback) ? (saved.feedback as Record<string, FeedbackValue>) : fresh.feedback,
+      feedbackDetail: isRecord(saved.feedbackDetail)
+        ? (saved.feedbackDetail as Record<string, FeedbackDetail>)
+        : fresh.feedbackDetail,
       explainMode: saved.explainMode !== false,
       tourStep:
         typeof saved.tourStep === "number" && saved.tourStep >= 1 && saved.tourStep <= TOUR_LENGTH

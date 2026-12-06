@@ -65,7 +65,7 @@ const STATUS: Record<Result, string> = {
 /**
  * Copy and Share, side by side, as icons. Share opens the phone's own share
  * sheet, so the person chooses where the words go. The space itself sends
- * nothing (D6). Where there is no share sheet, as in most laptop browsers,
+ * nothing. Where there is no share sheet, as in most laptop browsers,
  * Share copies instead and says so.
  */
 export function CopyShareButtons({ text, what, onDone, tourTarget }: ActionProps) {

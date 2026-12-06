@@ -1,6 +1,6 @@
-import { MEDICINE_KINDS } from "../content/words";
+import { MEDICINE_KINDS, PAPER_WORDS } from "../content/words";
 import { PAPER_IDS } from "../data/papers";
-import { formatDate } from "./format";
+import { capitalise, formatDate } from "./format";
 import type { Cite } from "./summary";
 import type { View } from "./types";
 
@@ -16,7 +16,7 @@ export type Glance = {
 };
 
 /** "24 Nov", from an ISO date. */
-function dayAndMonth(iso: string): string {
+export function dayAndMonth(iso: string): string {
   return formatDate(iso).replace(/ \d{4}$/, "");
 }
 
@@ -29,7 +29,9 @@ export function buildGlance(view: View): Glance {
     for (const mismatch of view.mismatches) {
       if (mismatch.kind !== "missing-on-one" || mismatch.present.source.paperId !== discharge.id) continue;
       const kind = MEDICINE_KINDS[mismatch.present.ingredient];
-      if (kind) sentences.push(`A new ${kind} was started.`);
+      // The discharge summary is the hospital's paper, so the hospital is the one who started it.
+      const keeper = PAPER_WORDS[discharge.id]?.keeper;
+      if (kind) sentences.push(keeper ? `${capitalise(keeper)} started a new ${kind}.` : `A new ${kind} was started.`);
     }
     const stay = discharge.events.find((event) => event.date !== undefined) ?? discharge.events[0];
     changed = {

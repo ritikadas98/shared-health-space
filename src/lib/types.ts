@@ -38,7 +38,7 @@ export const RECORD_TYPES: readonly RecordType[] = [
   "sexual-health",
 ];
 
-/** These start hidden for everyone but the patient (D22). */
+/** These start hidden for everyone but the patient. */
 export const HIDDEN_BY_DEFAULT: readonly RecordType[] = ["mental-health", "sexual-health"];
 
 /** Points at one exact passage of one paper, so the UI can highlight it. */
@@ -59,7 +59,7 @@ export type Frequency = "once daily" | "twice daily";
 
 /** A medicine as read from a paper. Always has a source. */
 export type Medicine = {
-  /** The brand name printed on the paper, if any. Never used for matching (D21). */
+  /** The brand name printed on the paper, if any. Never used for matching. */
   brandName?: string;
   /** What is inside, in lower case. Matching uses this. */
   ingredient: string;
@@ -117,7 +117,7 @@ export type Paper = {
 /**
  * Something a family member said. It is not a paper fact: it has no source
  * and is a different type from Medicine, so it cannot be passed to the
- * mismatch rules (D32).
+ * mismatch rules.
  */
 export type FamilyReportedItem = {
   id: string;

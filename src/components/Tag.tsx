@@ -12,10 +12,10 @@ type TagProps = {
   label?: string;
 };
 
-const DEFAULT_LABEL = { family: "Said by family", "no-paper": "No paper" } as const;
+const DEFAULT_LABEL = { family: "Said by family", "no-paper": "Not in a record" } as const;
 
 /**
- * Marks what people said, apart from what the AI read from a paper (D32).
+ * Marks what people said, apart from what the AI read from a paper.
  * Dashed on purpose: it must not look like a teal source chip. A tag with a
  * named person carries that person's colour, so it reads as their word.
  */

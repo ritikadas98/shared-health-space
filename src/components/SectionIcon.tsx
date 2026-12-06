@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import type { SectionKind } from "../content/sections";
 
 // Soft tints only. Never red, amber or green: on medical content they read
-// as severity or as a result (D18, D12). Teal is kept for source chips.
+// as severity or as a result. Teal is kept for source chips.
 const SECTIONS: Record<SectionKind, { icon: LucideIcon; tone: string }> = {
   conditions: { icon: HeartPulse, tone: "bg-section-blue-tint text-section-blue-ink" },
   medicines: { icon: Pill, tone: "bg-section-violet-tint text-section-violet-ink" },

@@ -25,7 +25,7 @@ describe("story data: people", () => {
 });
 
 describe("story data: papers", () => {
-  it("has the 7 papers with the types from the spec", () => {
+  it("has the 7 records with the types from the spec", () => {
     expect(PAPERS.map((p) => [p.id, p.type])).toEqual([
       [PAPER_IDS.dischargeSummary, "PDF"],
       [PAPER_IDS.familyDoctorList, "portal record"],

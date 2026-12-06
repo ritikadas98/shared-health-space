@@ -72,8 +72,8 @@ export function SpaceSwitcher() {
   // With one space there is nothing to switch, so it is a plain title.
   if (options.length === 1) {
     return (
-      <div className={`ml-1 flex min-h-9 min-w-0 items-center gap-2 rounded-full pl-3 pr-2 ${tint}`}>
-        <span className="truncate text-lg font-medium">{current.label}</span>
+      <div className={`ml-1 flex min-h-9 min-w-0 items-center gap-2 rounded-full pl-3 pr-2 tight:flex-1 tight:basis-28 ${tint}`}>
+        <span className="min-w-0 text-left text-lg font-medium">{current.label}</span>
         <AvatarStack people={current.people} />
         {current.pending && <PendingHint />}
       </div>
@@ -117,7 +117,7 @@ export function SpaceSwitcher() {
   };
 
   return (
-    <div className="relative min-w-0">
+    <div className="relative min-w-0 tight:flex-1 tight:basis-28">
       <button
         ref={buttonRef}
         type="button"
@@ -134,7 +134,7 @@ export function SpaceSwitcher() {
         className={`ml-1 flex min-h-tap max-w-full items-center gap-2 rounded-full pl-3.5 pr-2.5 transition-shadow hover:shadow-[inset_0_0_0_1px_theme(colors.line.strong)] aria-expanded:shadow-[inset_0_0_0_1px_theme(colors.line.strong)] ${tint}`}
       >
         <span className="sr-only">Space: </span>
-        <span className="truncate text-lg font-medium">{current.label}</span>
+        <span className="min-w-0 text-left text-lg font-medium">{current.label}</span>
         <AvatarStack people={current.people} />
         {current.pending && <PendingHint />}
         <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink" strokeWidth={2} />
@@ -147,7 +147,7 @@ export function SpaceSwitcher() {
           role="menu"
           aria-label="Choose a space"
           onKeyDown={onMenuKeyDown}
-          className="absolute left-0 top-full z-20 mt-1 w-64 rounded-card border border-line bg-surface p-1.5 shadow-pop"
+          className="absolute left-0 top-full z-20 mt-1 w-72 max-w-[calc(100cqw-1rem)] rounded-card border border-line bg-surface p-1.5 shadow-pop"
         >
           {options.map((option) => {
             const selected = option.id === current.id;
@@ -162,10 +162,10 @@ export function SpaceSwitcher() {
                   actions.setSpace(option.id);
                   close(true);
                 }}
-                className="flex min-h-tap w-full items-center gap-2 rounded-xl px-2.5 text-left -outline-offset-2 hover:bg-surface-soft focus-visible:bg-surface-soft"
+                className="flex min-h-tap w-full items-center gap-2 rounded-xl px-2.5 text-left tight:flex-wrap -outline-offset-2 hover:bg-surface-soft focus-visible:bg-surface-soft"
               >
                 <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${personColor(option.owner.id).fill} ring-1 ring-inset ring-ink/15`} />
-                <span className="flex-1 truncate text-base">{option.label}</span>
+                <span className="min-w-0 flex-1 text-base">{option.label}</span>
                 {option.pending && <PendingHint />}
                 <AvatarStack people={option.people} />
                 <Check

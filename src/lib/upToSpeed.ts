@@ -5,8 +5,8 @@ import { buildSummary } from "./summary";
 import type { Cite, MedicineRow } from "./summary";
 import type { FamilyReportedItem, PersonId, SourceRef, View } from "./types";
 
-// "Get someone up to speed": the summary, re-ordered and re-worded for who is
-// reading. Every reader gets the same facts (E8). Only the order, the
+// "Get someone up to date": the summary, re-ordered and re-worded for who is
+// reading. Every reader gets the same facts. Only the order, the
 // grouping and the words change. Nothing here decides what a person may see:
 // it only arranges the view.
 
@@ -16,7 +16,7 @@ export const READERS: readonly Reader[] = ["doctor", "caregiver", "family"];
 
 export type SpeedLine = { text: string; cites: Cite[] };
 
-/** Marks what a person said, apart from what a paper says (D32). */
+/** Marks what a person said, apart from what a paper says. */
 export type SpeedTag = { kind: "family" | "no-paper"; by: PersonId; label?: string };
 
 export type SpeedItem = {
@@ -82,9 +82,9 @@ export function buildUpToSpeed(view: View, reader: Reader, context: SpeedContext
       text: `${dose.strengthMg} mg, ${plain ? (FREQUENCY_WORDS[dose.frequency] ?? dose.frequency) : dose.frequency}`,
       cites: dose.cites,
     }));
-    if (row.doses.length > 1) lines.push({ text: "The papers give different doses.", cites: [] });
+    if (row.doses.length > 1) lines.push({ text: "The records give different doses.", cites: [] });
     if (row.stoppedOn.length > 0) {
-      lines.push({ text: plain ? "One paper says it was stopped" : "Marked as stopped", cites: row.stoppedOn });
+      lines.push({ text: plain ? "One record says it was stopped" : "Marked as stopped", cites: row.stoppedOn });
     }
     return {
       key: `medicine:${row.key}`,
@@ -148,7 +148,7 @@ export function buildUpToSpeed(view: View, reader: Reader, context: SpeedContext
             factIds: conditionItems.flatMap((item) => item.factIds),
             lines: [
               {
-                text: `Conditions on the papers: ${listOf(summary.conditions.map((row) => row.name.toLowerCase()))}.`,
+                text: `Conditions in the records: ${listOf(summary.conditions.map((row) => row.name.toLowerCase()))}.`,
                 cites: onePerPaper(summary.conditions.flatMap((row) => row.cites)),
               },
             ],
@@ -226,7 +226,7 @@ export function buildUpToSpeed(view: View, reader: Reader, context: SpeedContext
             factIds: questionItems.flatMap((item) => item.factIds),
             lines: [
               {
-                text: `The papers say different things about ${listOf(
+                text: `The records say different things about ${listOf(
                   view.mismatches.map((mismatch) => medicineName(mismatchMedicine(mismatch))),
                 )}. ${countOf(view.mismatches.length, "question is", "questions are")} ready for the doctor or pharmacist.`,
                 cites: onePerPaper(questionItems.flatMap((item) => item.lines.flatMap((line) => line.cites))),
@@ -264,28 +264,28 @@ export function buildUpToSpeed(view: View, reader: Reader, context: SpeedContext
 
   // --- The same facts, in the order each reader needs ----------------------
 
-  const ONLY_DOCTOR_CAN_SAY = "Two papers say different things. Only the doctor or pharmacist can say which is right.";
-  const AS_WRITTEN = "Prescribed, as written on the papers.";
+  const ONLY_DOCTOR_CAN_SAY = "Two records say different things. Only the doctor or pharmacist can say which is right.";
+  const AS_WRITTEN = "Prescribed, as written in the records.";
   const cards: Record<Reader, SpeedCard[]> = {
     doctor: [
       { id: "medicines", title: "Prescribed medicines and doses", note: AS_WRITTEN, items: medicineItems },
-      { id: "family", title: "Not prescribed. Said by family", items: familyOnlyItems },
+      { id: "family", title: "Said by family. Not in a record.", items: familyOnlyItems },
       { id: "conditions", title: "Conditions", items: conditionItems },
       { id: "events", title: "Recent hospital stay and results", items: eventItems },
       { id: "questions", title: "Open questions", note: ONLY_DOCTOR_CAN_SAY, items: questionItems },
       { id: "places", title: "Care team and places", items: placeItems },
     ],
     caregiver: [
-      { id: "medicines", title: "What is prescribed each day", note: AS_WRITTEN, items: medicineItems },
-      { id: "family", title: "Not prescribed. Said by family", items: familyOnlyItems },
-      { id: "events", title: "What changed recently", items: eventItems },
+      { id: "medicines", title: "Prescribed for each day", note: AS_WRITTEN, items: medicineItems },
+      { id: "family", title: "Said by family. Not in a record.", items: familyOnlyItems },
+      { id: "events", title: "Recent changes", items: eventItems },
       { id: "questions", title: "Questions for the doctor or pharmacist", note: ONLY_DOCTOR_CAN_SAY, items: questionItems },
       { id: "conditions", title: `${patientName}'s conditions`, items: conditionItems },
-      { id: "places", title: "Which clinics to call", items: placeItems },
+      { id: "places", title: "Clinics to call", items: placeItems },
     ],
     family: [
-      { id: "events", title: "What happened recently", items: [...happened.map(plainEvent), ...labsInShort] },
-      { id: "coming-up", title: "What is coming up", items: [...comingUp.map(plainEvent), ...questionsInShort] },
+      { id: "events", title: "Recent events", items: [...happened.map(plainEvent), ...labsInShort] },
+      { id: "coming-up", title: "Coming up", items: [...comingUp.map(plainEvent), ...questionsInShort] },
       {
         id: "today",
         title: `${patientName}'s health in short`,

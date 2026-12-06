@@ -35,8 +35,8 @@ export function TourBar() {
           <span> · {tour.current.label}</span>
         </p>
       </div>
-      <div className="mt-1.5 flex items-center gap-2">
-        <div aria-hidden="true" className="flex min-w-0 flex-1 gap-1">
+      <div className="mt-1.5 flex items-center gap-2 tight:flex-wrap">
+        <div aria-hidden="true" className="flex min-w-0 flex-1 gap-1 tight:basis-full">
           {Array.from({ length: tour.total }, (_, index) => (
             <span
               key={index}
@@ -44,12 +44,13 @@ export function TourBar() {
             />
           ))}
         </div>
-        <Button variant="ghost" size="sm" onClick={tour.back}>
+        <Button variant="ghost" size="sm" className="min-h-tap" onClick={tour.back}>
           Back
         </Button>
         <Button
           variant={screen.target ? "secondary" : "primary"}
           size="sm"
+          className="min-h-tap"
           onClick={tour.next}
           data-tour-next="true"
           data-tour-target={screen.target ? undefined : tour.step}
@@ -60,7 +61,7 @@ export function TourBar() {
           type="button"
           aria-label="End tour"
           onClick={tour.end}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-sunk hover:text-ink"
+          className="inline-flex size-tap shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-sunk hover:text-ink"
         >
           <X aria-hidden="true" className="size-4" strokeWidth={2} />
         </button>

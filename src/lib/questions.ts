@@ -3,7 +3,7 @@ import { capitalise } from "./format";
 import { medicineKey } from "./mismatch";
 import type { Medicine, Mismatch, Paper, PaperId } from "./types";
 
-// One plain question per mismatch, for the doctor or pharmacist (D18).
+// One plain question per mismatch, for the doctor or pharmacist.
 // Written from the mismatch itself, so a new mismatch gets a question with no
 // extra work. A question never says which paper is right, never ranks, and
 // never tells anyone what to do.
@@ -53,15 +53,14 @@ export function questionFor(mismatch: Mismatch, context: QuestionContext): strin
   const paperOf = (id: PaperId) => papers.find((paper) => paper.id === id);
   const words = (id: PaperId, form: "long" | "short"): string => {
     const title = paperOf(id)?.title;
-    return PAPER_WORDS[id]?.[form] ?? (title ? `the ${title.toLowerCase()}` : "the other paper");
+    return PAPER_WORDS[id]?.[form] ?? (title ? `the ${title.toLowerCase()}` : "the other record");
   };
 
   if (mismatch.kind === "different-dose") {
     const { a, b } = mismatch;
     const otherDose = a.frequency === b.frequency ? `${b.strengthMg} mg` : `${b.strengthMg} mg ${b.frequency}`;
     return [
-      `${capitalise(words(a.source.paperId, "long"))} lists ${medicineName(a)} ${a.strengthMg} mg ${a.frequency}.`,
-      `${capitalise(words(b.source.paperId, "short"))} says ${otherDose}.`,
+      `${capitalise(words(a.source.paperId, "long"))} lists ${medicineName(a)} ${a.strengthMg} mg ${a.frequency}, and ${words(b.source.paperId, "short")} says ${otherDose}.`,
       `Which dose should ${patientName} take now?`,
     ].join(" ");
   }
@@ -73,8 +72,7 @@ export function questionFor(mismatch: Mismatch, context: QuestionContext): strin
 
   if (stoppedOnOtherPaper(mismatch, papers)) {
     return [
-      `${capitalise(other)} says ${present.ingredient} was stopped.`,
-      `${capitalise(listed)} still has ${name} ${present.strengthMg} mg.`,
+      `${capitalise(other)} says ${present.ingredient} was stopped, and ${listed} lists ${name} ${present.strengthMg} mg.`,
       `Should ${patientName} still take ${present.ingredient}?`,
     ].join(" ");
   }
@@ -87,8 +85,7 @@ export function questionFor(mismatch: Mismatch, context: QuestionContext): strin
   const kindWords = kind ? `, ${newer ? "a new" : "a"} ${kind}` : "";
   const keeper = PAPER_WORDS[missingFrom]?.keeper;
   return [
-    `${capitalise(listed)} lists ${name} ${present.strengthMg} mg ${present.frequency}${kindWords}.`,
-    `It is not on ${other}.`,
+    `${capitalise(listed)} lists ${name} ${present.strengthMg} mg ${present.frequency}${kindWords}, but ${other} does not.`,
     keeper ? `Does ${keeper} know about it?` : "Should it be on that list?",
   ].join(" ");
 }
@@ -96,7 +93,7 @@ export function questionFor(mismatch: Mismatch, context: QuestionContext): strin
 /**
  * The question as the card shows it: one short line, because the two papers
  * sit right under it. Copying gives the full question from questionFor, which
- * names both papers so it makes sense on its own (D36).
+ * names both papers so it makes sense on its own.
  */
 export function shortQuestionFor(mismatch: Mismatch, context: QuestionContext): string {
   const { papers, patientName } = context;

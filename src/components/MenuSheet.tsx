@@ -1,6 +1,9 @@
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
+import { explainFor } from "../content/explain";
+import { ExplainCard } from "./ExplainPanel";
 import type { KeyboardEvent } from "react";
 import { ConceptLabel } from "./ConceptLabel";
 import { StoryControls } from "./StoryControls";
@@ -17,6 +20,7 @@ export function MenuSheet({ open, onClose }: MenuSheetProps) {
   const reduceMotion = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const entry = explainFor(useLocation().pathname);
 
   useEffect(() => {
     if (open) closeRef.current?.focus();
@@ -63,7 +67,7 @@ export function MenuSheet({ open, onClose }: MenuSheetProps) {
             aria-modal="true"
             aria-label="Menu"
             onKeyDown={onKeyDown}
-            className="absolute inset-y-0 right-0 flex w-5/6 max-w-80 flex-col bg-surface shadow-pop"
+            className="absolute inset-y-0 right-0 flex w-5/6 max-w-80 flex-col bg-surface shadow-pop tight:w-full tight:max-w-none"
             initial={reduceMotion ? false : { x: "100%" }}
             animate={{ x: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { x: "100%" }}
@@ -81,7 +85,14 @@ export function MenuSheet({ open, onClose }: MenuSheetProps) {
                 <X aria-hidden="true" className="size-5" strokeWidth={1.75} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 space-y-5 overflow-y-auto p-4">
+              {/* On a phone there is no side panel, so the reason behind the screen lives here. */}
+              {entry && (
+                <div className="lap:hidden">
+                  <p className="mb-2 text-sm font-medium text-ink-muted">Why this screen</p>
+                  <ExplainCard entry={entry} />
+                </div>
+              )}
               <StoryControls onDone={onClose} />
             </div>
             <ConceptLabel className="border-t border-line px-4 py-2" />

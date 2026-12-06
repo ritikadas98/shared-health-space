@@ -12,7 +12,7 @@ type SheetProps = {
   onClose: () => void;
 };
 
-const FOCUSABLE = "button:not([disabled]), input:not([disabled]), a[href]";
+const FOCUSABLE = "button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href]";
 
 /** The phone frame's own layer for sheets. Outside the app shell there is none, so the page is used. */
 const SHEET_ROOT_ID = "sheet-root";

@@ -2,17 +2,18 @@ import { ChevronLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../components/Button";
-import { Card } from "../components/Card";
-import { PaperView } from "../components/PaperView";
+import { NotShared } from "../components/NotShared";
+import { RecordView } from "../components/RecordView";
 import { countOf } from "../lib/format";
 import { HEADER_PASSAGE_ID } from "../lib/summary";
 import { useView } from "../state/story";
 
-// Screen 9: the paper behind a fact, with the exact passage highlighted.
+// Screen 9: the record behind a fact, with the exact line highlighted. It
+// draws the same record view as the Records tab.
 // The paper comes from useView, so a paper the viewer may not see cannot be
 // opened here, even by typing its address. It opens folded to the one cited
 // line, so the fact is all there is to read. The rest of the paper is one tap
-// away, and a chip that says "See the whole paper" opens it unfolded.
+// away, and a chip that says "See the whole record" opens it unfolded.
 
 export function Source() {
   const { paperId, passageId } = useParams();
@@ -29,11 +30,12 @@ export function Source() {
 
   useEffect(() => {
     // After the shell has put the new screen at the top, bring the cited line into view.
+    // Unfolding puts the drawing of the record above the line, so it is brought back then too.
     const frame = window.requestAnimationFrame(() => {
       document.querySelector('[data-cited="true"]')?.scrollIntoView?.({ block: "center" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [paperId, passageId]);
+  }, [paperId, passageId, whole]);
 
   // Back goes to where the chip was tapped. Opened from a link, there is no "back", so go to the summary.
   const back = () => {
@@ -54,11 +56,11 @@ export function Source() {
 
       <header>
         <h1 className="text-xl font-medium">Where this came from</h1>
-        {found && <p className="mt-1 text-sm text-ink-muted">The highlighted line, as written on the paper.</p>}
+        {found && <p className="mt-1 text-sm text-ink-muted">The highlighted line, as written in the record.</p>}
       </header>
 
       {found && paper ? (
-        <PaperView
+        <RecordView
           paper={paper}
           highlightPassageId={atHeader ? undefined : passageId}
           highlightSource={atHeader}
@@ -66,17 +68,13 @@ export function Source() {
           headingLevel={2}
         />
       ) : (
-        // The same words whatever the reason, and no title, so nothing is given away.
-        <Card tone="soft">
-          <p className="font-medium">This paper is not shared with you</p>
-          <p className="mt-1 text-sm text-ink-muted">The patient chooses what each person sees.</p>
-        </Card>
+        <NotShared />
       )}
 
       {found && !whole && moreLines > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Button variant="secondary" size="sm" onClick={() => setWhole(true)}>
-            See the whole paper
+            See the whole record
           </Button>
           <p className="text-xs text-ink-muted">{countOf(moreLines, "more line", "more lines")}</p>
         </div>

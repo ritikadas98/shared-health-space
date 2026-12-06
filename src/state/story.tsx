@@ -6,7 +6,7 @@ import { SPACE_OWNER_ID } from "../data/people";
 import type { PaperId, PersonId, RecordType, View } from "../lib/types";
 import { getView } from "../lib/visibility";
 import { loadStory, saveStory, storyReducer } from "./storyReducer";
-import type { FamilyStatus, FeedbackValue, SpaceId, StoryAction, StoryState, ViewerId } from "./storyReducer";
+import type { FamilyStatus, FeedbackDetail, FeedbackValue, SpaceId, StoryAction, StoryState, ViewerId } from "./storyReducer";
 
 // One story state for the whole app, kept in sessionStorage so a refresh
 // does not lose the place. Screens read what a person can see through
@@ -28,7 +28,8 @@ export type StoryActions = {
   setIngredientHidden: (ingredient: string, hidden: boolean) => void;
   confirmName: (ingredient: string) => void;
   setFamilyStatus: (itemId: string, status: FamilyStatus) => void;
-  giveFeedback: (targetId: string, value: FeedbackValue) => void;
+  /** A bad response can carry what was wrong. Nothing is sent anywhere. */
+  giveFeedback: (targetId: string, value: FeedbackValue, detail?: FeedbackDetail) => void;
   setExplainMode: (on: boolean) => void;
   setTourStep: (step: number | null) => void;
   /** Restart story: back to the beginning. */
@@ -62,7 +63,7 @@ function makeActions(dispatch: Dispatch<StoryAction>): StoryActions {
     setIngredientHidden: (ingredient, hidden) => dispatch({ type: "set-ingredient-hidden", ingredient, hidden }),
     confirmName: (ingredient) => dispatch({ type: "confirm-name", ingredient }),
     setFamilyStatus: (itemId, status) => dispatch({ type: "set-family-status", itemId, status }),
-    giveFeedback: (targetId, value) => dispatch({ type: "give-feedback", targetId, value }),
+    giveFeedback: (targetId, value, detail) => dispatch({ type: "give-feedback", targetId, value, detail }),
     setExplainMode: (on) => dispatch({ type: "set-explain-mode", on }),
     setTourStep: (step) => dispatch({ type: "set-tour-step", step }),
     restart: () => dispatch({ type: "restart" }),

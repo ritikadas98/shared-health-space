@@ -4,7 +4,7 @@ import { capitalise, countOf, listOf } from "../lib/format";
 import { personColor } from "../lib/personColor";
 import type { PrivateNote } from "../lib/types";
 
-/** For the patient only: questions that someone in the space cannot see (D22). One card, however many. */
+/** For the patient only: questions that someone in the space cannot see. One card, however many. */
 export function PrivateNotes({ notes }: { notes: PrivateNote[] }) {
   if (notes.length === 0) return null;
   const color = personColor(SPACE_OWNER_ID);

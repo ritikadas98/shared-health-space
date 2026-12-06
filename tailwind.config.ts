@@ -1,10 +1,11 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 // Design tokens. They follow the spec's "Design direction": a warm off-white
 // page, white cards with thin warm-grey borders, near-black text, one muted
 // teal used only for source chips, a colour per person, and soft tints for the
-// summary's section icons. No red, amber or green on anything medical. System fonts only, so nothing is
-// downloaded. Every text colour below meets WCAG AA on the surfaces it is
+// summary's section icons. No red, amber or green on anything medical. System fonts for all the words, so nothing is
+// downloaded. The one font file is Caveat, kept in src/assets/fonts, for the drawing of the handwritten prescription. Every text colour below meets WCAG AA on the surfaces it is
 // used on (checked with axe in e2e/shell.spec.ts).
 const config: Config = {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
@@ -20,7 +21,7 @@ const config: Config = {
           muted: "#5d5d5d", // secondary text, 6.6:1 on white
         },
         // The warm, paper-like page behind the phone and under the cards.
-        canvas: "#faf8f5",
+        canvas: "var(--canvas)", // #faf8f5, washed in the viewer's colour inside the phone (see PhoneFrame)
         surface: {
           DEFAULT: "#ffffff", // cards and bars, so they lift off the canvas
           soft: "#f4f1ec", // side panel, quiet cards
@@ -33,9 +34,9 @@ const config: Config = {
         // A colour per person. Pastel fill, darker text of the same hue
         // (each pair is 6.8:1 or better). Use through src/lib/personColor.ts.
         person: {
-          stevie: { tint: "#fbe2d2", line: "#efc3a6", ink: "#7a3b16" }, // soft peach
-          clara: { tint: "#dfeadd", line: "#b7ceb5", ink: "#2f5136" }, // sage
-          sam: { tint: "#e8e2f6", line: "#c9bdea", ink: "#4c3b85" }, // lavender
+          stevie: { tint: "#fbe2d2", line: "#efc3a6", ink: "#7a3b16", wash: "#fdf2ea" }, // soft peach
+          clara: { tint: "#dfeadd", line: "#b7ceb5", ink: "#2f5136", wash: "#eff5ee" }, // sage
+          sam: { tint: "#e8e2f6", line: "#c9bdea", ink: "#4c3b85", wash: "#f4f1fb" }, // lavender
         },
         // Soft tints for the summary's section icon tiles. Never red, amber or green.
         section: {
@@ -68,8 +69,8 @@ const config: Config = {
           "Arial",
           "sans-serif",
         ],
-        // For the handwritten prescription only. All are system fonts.
-        hand: ["Bradley Hand", "Segoe Print", "cursive"],
+        // For the drawing of the handwritten prescription only. Caveat is a local file (see index.css).
+        hand: ["Caveat", "Bradley Hand", "Segoe Print", "cursive"],
       },
       fontSize: {
         "2xs": ["0.6875rem", { lineHeight: "0.875rem" }],
@@ -77,8 +78,8 @@ const config: Config = {
         sm: ["0.875rem", { lineHeight: "1.25rem" }],
         base: ["1rem", { lineHeight: "1.5rem" }],
         lg: ["1.125rem", { lineHeight: "1.625rem" }],
-        xl: ["1.375rem", { lineHeight: "1.75rem", letterSpacing: "-0.01em" }],
-        "2xl": ["1.75rem", { lineHeight: "2.125rem", letterSpacing: "-0.02em" }],
+        xl: ["1.25rem", { lineHeight: "1.625rem", letterSpacing: "-0.01em" }], // 20px: page titles
+        "2xl": ["1.375rem", { lineHeight: "1.75rem", letterSpacing: "-0.015em" }], // 22px: the few lead titles. One line at 390 px where it can be
       },
       borderRadius: {
         card: "16px",
@@ -113,7 +114,12 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // tight: the phone is under 18rem wide, which only happens with large text
+    // (a 320 px phone at the usual text size is 20rem). The frame is the container,
+    // so this follows the text size, which a media query cannot see.
+    plugin(({ addVariant }) => addVariant("tight", "@container phone (max-width: 18rem)")),
+  ],
 };
 
 export default config;

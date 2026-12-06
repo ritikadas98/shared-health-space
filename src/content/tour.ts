@@ -1,4 +1,4 @@
-// The 3-minute guided path (spec decision 6). Each step names the route it
+// The 3-minute guided path. Each step names the route it
 // lands on and one thing to try there. A screen can give a shorter hint for
 // each tap it asks for. The last step ends in a short recap.
 
@@ -21,14 +21,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     label: "A source",
     route: `/home/source/${PAPER_IDS.dischargeSummary}/ds-metoprolol`,
-    hint: "This is the line the summary read. Tap Next",
+    hint: "The summary read the highlighted line. Tap Next",
   },
   { label: "Questions for the visit", route: "/home/disagree", hint: "Tap the copy icon on the first question", nextHint: "Copied. Tap Next" },
   {
-    label: "Get someone up to speed",
+    label: "Get someone up to date",
     route: "/home/up-to-speed",
     hint: "Pick a new caregiver",
-    nextHint: "This is what Sam would read. Tap Finish tour",
+    nextHint: "Sam would read this card. Tap Finish tour",
   },
 ];
 

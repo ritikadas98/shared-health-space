@@ -46,10 +46,35 @@ function citedText(source: SourceRef): string {
   return passage.text;
 }
 
-function openEverySection() {
-  for (const button of screen.getAllByRole("button", { expanded: false })) {
-    if (button.getAttribute("aria-controls")) fireEvent.click(button);
+/** The four section headers, in reading order. Only one section is open at a time. */
+const SECTIONS = [/^Conditions/, /^Prescribed medicines/, /^Recent events/, /^Care team and places/] as const;
+const MEDICINES = SECTIONS[1];
+
+/** Opens one section, which folds the others. Leaves it alone when it is already open. */
+function openSection(name: RegExp) {
+  const header = screen.getByRole("button", { name });
+  if (header.getAttribute("aria-expanded") !== "true") fireEvent.click(header);
+}
+
+/**
+ * Where each chip sits, in reading order: the one in "At a glance" (no
+ * section), then each section's chips. Opens the sections one at a time.
+ * `local` is the chip's place among the chips on screen while its section is open.
+ */
+function chipPlaces(): { section: RegExp | null; local: number; text: string }[] {
+  const glance = within(screen.getByRole("region", { name: "At a glance" })).queryAllByRole("button", { name: CHIP });
+  const places: { section: RegExp | null; local: number; text: string }[] = glance.map((chip, local) => ({
+    section: null,
+    local,
+    text: chip.textContent ?? "",
+  }));
+  for (const section of SECTIONS) {
+    openSection(section);
+    screen.getAllByRole("button", { name: CHIP }).forEach((chip, local) => {
+      if (local >= glance.length) places.push({ section, local, text: chip.textContent ?? "" });
+    });
   }
+  return places;
 }
 
 const therapy = getPaper(PAPER_IDS.therapyNote);
@@ -121,7 +146,7 @@ describe("the summary, as Clara", () => {
     renderApp("/home");
     const view = viewFor("clara");
     expect(screen.getByRole("heading", { level: 1, name: "Stevie's summary" })).toBeTruthy();
-    expect(screen.getByText(new RegExp(`^Updated from ${view.papers.length} papers\\.`))).toBeTruthy();
+    expect(screen.getByText(new RegExp(`^Updated from ${view.papers.length} records\\.`))).toBeTruthy();
     const sections = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent ?? "");
     for (const label of ["Conditions", "Prescribed medicines", "Recent events", "Care team and places"]) {
       expect(sections.some((text) => text.startsWith(label)), label).toBe(true);
@@ -135,9 +160,9 @@ describe("the summary, as Clara", () => {
     const glance = within(screen.getByRole("region", { name: "At a glance" }));
     const lines = glance.getAllByRole("listitem");
     expect(lines).toHaveLength(3);
-    expect(lines[0]?.textContent).toContain("Back from hospital on 24 Nov. A new blood thinner was started.");
+    expect(lines[0]?.textContent).toContain("Back from hospital on 24 Nov. The hospital started a new blood thinner.");
     expect(lines[1]?.textContent).toContain(`${view.mismatches.length} questions for Stevie's next visit`);
-    expect(lines[1]?.textContent).toContain("Two papers say different things");
+    expect(lines[1]?.textContent).toContain("Two records say different things");
     expect(lines[2]?.textContent).toContain("Clara and Sam are helping");
     // What changed has the paper behind it, like every other line.
     expect(glance.getAllByRole("button", { name: CHIP })).toHaveLength(1);
@@ -174,21 +199,40 @@ describe("the summary, as Clara", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: /^Prescribed medicines/ }));
     expect(screen.getByRole("button", { name: /^Prescribed medicines/ }).getAttribute("aria-expanded")).toBe("true");
+    // One at a time: opening a second section folds the first, and tapping the open one folds it.
+    fireEvent.click(screen.getByRole("button", { name: /^Conditions/ }));
+    expect(screen.getByRole("button", { name: /^Conditions/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: /^Prescribed medicines/ }).getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: /^Conditions/ }));
+    expect(screen.queryAllByRole("button", { expanded: true }).filter((button) => button.getAttribute("aria-controls"))).toHaveLength(0);
     expect(document.body.textContent).not.toContain("Tap a number");
   });
 
   it("puts one chip on each line, with the count of papers behind it", () => {
     const groups = chipGroups();
     renderApp("/home");
-    openEverySection();
-    const chips = screen.getAllByRole("button", { name: CHIP });
+    // Section by section: each one's chips are counted while it is open.
+    const chips = chipPlaces();
     expect(chips).toHaveLength(groups.length);
     groups.forEach((group, index) => {
-      const text = chips[index]?.textContent ?? "";
-      expect(text).toContain(group.length === 1 ? ": 1 paper" : `: ${group.length} papers`);
+      const text = chips[index]?.text ?? "";
+      expect(text).toContain(group.length === 1 ? ": 1 record" : `: ${group.length} records`);
     });
-    const apixaban = screen.getByRole("button", { name: "Sources for apixaban 5 mg twice daily: 3 papers" });
+    openSection(MEDICINES);
+    const apixaban = screen.getByRole("button", { name: "Sources for apixaban 5 mg twice daily: 3 records" });
     expect(apixaban.getAttribute("aria-haspopup")).toBe("dialog");
+  });
+
+  it("draws each fact in a section as one row: the value, the papers under it, a teal paper mark", () => {
+    renderApp("/home");
+    openSection(MEDICINES);
+    const row = screen.getByRole("button", { name: "Sources for apixaban 5 mg twice daily: 3 records" });
+    expect(row.textContent).toBe("5 mg, twice dailySources for apixaban 5 mg twice daily: 3 records");
+    expect(row.querySelector("svg.text-accent")).toBeTruthy();
+    expect(row.closest("li")?.textContent).toBe(row.textContent);
+    // What is said in a sentence, not listed, keeps its chip.
+    const glance = within(screen.getByRole("region", { name: "At a glance" })).getByRole("button", { name: CHIP });
+    expect(glance.querySelector("svg")).toBeNull();
   });
 
   it("every fact opens the right paper with the right passage highlighted, through its chip", () => {
@@ -198,12 +242,17 @@ describe("the summary, as Clara", () => {
     // Every cite of the summary sits behind exactly one chip.
     expect(groups.flat().length).toBe(cites.length + 1);
     renderApp("/home");
-    openEverySection();
+    const places = chipPlaces();
+    expect(places).toHaveLength(groups.length);
 
     let opened = 0;
     groups.forEach((group, index) => {
       group.forEach((cite, place) => {
-        const chip = screen.getAllByRole("button", { name: CHIP })[index];
+        // One section at a time: open the chip's own section, check its facts, then move to the next.
+        const at = places[index];
+        if (!at) throw new Error(`No chip ${index}`);
+        if (at.section) openSection(at.section);
+        const chip = screen.getAllByRole("button", { name: CHIP })[at.local];
         if (!chip) throw new Error(`No chip ${index}`);
         fireEvent.click(chip);
         if (group.length > 1) {
@@ -232,14 +281,14 @@ describe("the summary, as Clara", () => {
 
   it("shows family items as family-reported, with no chip", () => {
     renderApp("/home");
-    openEverySection();
+    openSection(MEDICINES);
     const stopped = screen.getByText("Stopped, says Clara");
     expect(stopped.className).toContain("border-dashed");
     expect(stopped.className).toContain("person-clara");
     const aspirinRow = stopped.closest("li");
     expect(aspirinRow?.textContent).toContain("Aspirin");
 
-    const noPaper = screen.getByText("No paper");
+    const noPaper = screen.getByText("Not in a record");
     expect(noPaper.className).toContain("person-clara");
     const row = noPaper.closest("li");
     if (!row) throw new Error("No acetaminophen row");
@@ -251,7 +300,7 @@ describe("the summary, as Clara", () => {
   it("with the therapy note hidden, shows no trace of it, and sertraline with no chip", () => {
     const sharing = { ...defaultSharing(PEOPLE, SPACE_OWNER_ID), hiddenPaperIds: [PAPER_IDS.therapyNote] };
     renderApp("/home", { sharing });
-    openEverySection();
+    openSection(MEDICINES);
     const text = document.body.textContent ?? "";
     for (const trace of [therapy.title, therapy.source, ...therapy.passages.map((passage) => passage.text)]) {
       expect(text).not.toContain(trace);
@@ -270,7 +319,7 @@ describe("the summary, as Clara", () => {
     renderApp("/home");
     const count = viewFor("clara").mismatches.length;
     expect(screen.getByText(`${count} questions for Stevie's next visit`)).toBeTruthy();
-    expect(screen.getByText("Two papers say different things")).toBeTruthy();
+    expect(screen.getByText("Two records say different things")).toBeTruthy();
     expect(screen.getByRole("link", { name: "See the questions" }).getAttribute("href")).toBe("/home/disagree");
     // Calm by design: the entry leads with what to do, with no word of alarm.
     expect(document.querySelector("main")?.textContent).not.toMatch(/disagree|warning|urgent|problem/i);
@@ -278,7 +327,7 @@ describe("the summary, as Clara", () => {
       .getAllByRole("link")
       .map((link) => [link.textContent?.replace(/(.)([A-Z])/, "$1|$2").split("|")[0], link.getAttribute("href")]);
     expect(hrefs).toEqual([
-      ["Get someone up to speed", "/home/up-to-speed"],
+      ["Get someone up to date", "/home/up-to-speed"],
       ["What changed", "/home/changes"],
       ["Ask about this", "/chats"],
     ]);
@@ -288,6 +337,7 @@ describe("the summary, as Clara", () => {
   it("records a good or bad response", () => {
     renderApp("/home");
     fireEvent.click(screen.getByRole("button", { name: "Bad response" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "What was wrong?" })).getByRole("button", { name: "Send" }));
     expect(screen.getByRole("button", { name: "Bad response" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
@@ -295,13 +345,16 @@ describe("the summary, as Clara", () => {
 describe("the summary, as Stevie", () => {
   it("shows everything, with a chip for sertraline and the therapy practice", () => {
     renderApp("/home", { viewerId: "stevie", accepted: true });
-    openEverySection();
     expect(screen.getByRole("heading", { level: 1, name: "Your summary" })).toBeTruthy();
+    openSection(MEDICINES);
     const sertraline = screen.getByText("Sertraline").closest("li");
     if (!sertraline) throw new Error("No sertraline row");
-    expect(within(sertraline).getByRole("button", { name: new RegExp(`1 paper · ${therapy.title}$`) })).toBeTruthy();
+    expect(within(sertraline).getByRole("button", { name: new RegExp(`1 record · ${therapy.title}$`) })).toBeTruthy();
     expect(screen.getByText("3 questions for your next visit")).toBeTruthy();
-    expect(screen.getByText(therapy.source)).toBeTruthy();
+    openSection(SECTIONS[3]);
+    const practice = screen.getByText(therapy.source);
+    expect(practice.closest("[hidden]")).toBeNull();
+    expect(within(practice.closest("li") ?? practice).getByRole("button", { name: CHIP })).toBeTruthy();
   });
 
   it("gives her a private note when a hidden paper is part of a mismatch", () => {
@@ -317,7 +370,7 @@ describe("the summary, as Stevie", () => {
 describe("the source view", () => {
   it("does not open a paper that is not shared with the viewer, or name it", () => {
     renderApp(`/home/source/${PAPER_IDS.therapyNote}/th-sertraline`);
-    expect(screen.getByText("This paper is not shared with you")).toBeTruthy();
+    expect(screen.getByText("This record is not shared with you")).toBeTruthy();
     expect(screen.queryByRole("article")).toBeNull();
     expect(document.body.textContent).not.toContain(therapy.title);
     expect(document.body.textContent).not.toContain("sertraline");
@@ -341,10 +394,10 @@ describe("the source view, folded to the cited line", () => {
     expect(main.getByText("Metoprolol succinate 25 mg, once daily.")).toBeTruthy();
     expect(main.queryByText("Apixaban 5 mg, twice daily.")).toBeNull();
     expect(main.getByText(/^\d+ more lines$/)).toBeTruthy();
-    fireEvent.click(main.getByRole("button", { name: "See the whole paper" }));
+    fireEvent.click(main.getByRole("button", { name: "See the whole record" }));
     expect(main.getByText("Apixaban 5 mg, twice daily.")).toBeTruthy();
     expect(main.getByText("Metoprolol succinate 25 mg, once daily.").closest("[data-cited]")).toBeTruthy();
-    expect(main.queryByRole("button", { name: "See the whole paper" })).toBeNull();
+    expect(main.queryByRole("button", { name: "See the whole record" })).toBeNull();
   });
 });
 

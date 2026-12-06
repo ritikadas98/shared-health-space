@@ -4,11 +4,11 @@ import type { Page } from "@playwright/test";
 import { TOUR_STEPS } from "../src/content/tour";
 import { PAPER_IDS } from "../src/data/papers";
 
-// Calm by design (D36): the guided tour can be walked by tapping only what it
+// Calm by design: the guided tour can be walked by tapping only what it
 // points at, the chip's list of papers works by keyboard, and the leaner
-// screens pass axe. Screenshots for review go to screenshots/calm.
+// screens pass axe. Screenshots for review go to test-results/shots/calm.
 
-const SHOTS = "screenshots/calm";
+const SHOTS = "test-results/shots/calm";
 const STORY_KEY = "shared-health-space.story.v1";
 const SIZES = [
   { name: "390", viewport: { width: 390, height: 844 } },
@@ -54,11 +54,11 @@ async function expectNoAxeIssues(page: Page, where: string) {
 async function openPicker(page: Page) {
   const main = page.getByRole("main");
   await main.getByRole("button", { name: /^Prescribed medicines/ }).click();
-  const chip = main.getByRole("button", { name: "Sources for apixaban 5 mg twice daily: 3 papers" });
+  const chip = main.getByRole("button", { name: "Sources for apixaban 5 mg twice daily: 3 records" });
   await chip.scrollIntoViewIfNeeded();
   await chip.focus();
   await page.keyboard.press("Enter");
-  const picker = page.getByRole("dialog", { name: /^3 papers say this/ });
+  const picker = page.getByRole("dialog", { name: /^3 records say this/ });
   await expect(picker).toBeVisible();
   await settle(page);
   return { chip, picker };
@@ -68,14 +68,31 @@ for (const size of SIZES) {
   test.describe(`at ${size.name} px`, () => {
     test.use({ viewport: size.viewport, deviceScaleFactor: 2 });
 
+    test("a reload mid-tour lands on the intro with no stale tour bar", async ({ page }) => {
+      await open(page, "/intro", {});
+      await page.getByRole("button", { name: "Take the 3-minute tour" }).click();
+      const tour = page.getByRole("region", { name: "Guided tour" });
+      await expect(tour).toContainText("Step 1 of");
+      // The artifact viewer drops the address on reload, so the app opens at the intro with the story still saved.
+      await page.goto("./");
+      await expect(page.getByRole("button", { name: "Take the 3-minute tour" })).toBeVisible();
+      await expect(tour).toHaveCount(0);
+      await expect(page.getByText(/^Try this:/)).toHaveCount(0);
+      // And the tour starts cleanly again.
+      await page.getByRole("button", { name: "Take the 3-minute tour" }).click();
+      await expect(tour).toContainText("Step 1 of");
+    });
+
     test("the guided tour completes by tapping only what it points at", async ({ page, context }) => {
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
       await open(page, "/intro", {});
-      await expect(page.getByText("Explain mode shows why each screen is built this way.")).toBeVisible();
+      await expect(page.getByText(/^(Explain mode|The menu) gives the reason behind each screen\.$/).filter({ visible: true })).toBeVisible();
       await page.getByRole("button", { name: "Take the 3-minute tour" }).click();
 
       const tour = page.getByRole("region", { name: "Guided tour" });
       const target = page.locator("[data-tour-target]");
+      // The bar appears once the tour has left the intro.
+      await expect(tour).toBeVisible();
       const seen: number[] = [];
       const tapped: string[] = [];
 
@@ -141,7 +158,7 @@ for (const size of SIZES) {
       await expect(target).toHaveAccessibleName(/^Prescribed medicines/);
       await target.click();
       await expect(target).toHaveCount(1);
-      await expect(target).toHaveAccessibleName("Sources for metoprolol succinate 25 mg once daily: 2 papers");
+      await expect(target).toHaveAccessibleName("Sources for metoprolol succinate 25 mg once daily: 2 records");
       await target.click();
       // Two papers give this dose. The list opens, and the ring moves to the paper step 4 is about.
       await expect(target).toHaveCount(1);
@@ -270,7 +287,7 @@ test.describe("screenshots for review", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, "/home");
     const panel = page.getByRole("complementary", { name: "For reviewers" });
-    await panel.getByRole("button", { name: "Why: Says what was read" }).click();
+    await panel.getByRole("button", { name: "Why: Says what it read" }).click();
     await settle(page);
     await page.screenshot({ path: `${SHOTS}/home-1440-explain-on.png` });
 

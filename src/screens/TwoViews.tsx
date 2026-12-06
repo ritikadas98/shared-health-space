@@ -21,12 +21,12 @@ import { useStory, useView } from "../state/story";
 import { useInOwnSpace } from "../state/useInOwnSpace";
 import { OwnSpace } from "./Placeholders";
 
-// Screen 14: the same space, seen by the helper and by the patient (D22,
-// D30). Both halves read useView, so each shows exactly what that person
+// Screen 14: the same space, seen by the helper and by the patient.
+// Both halves read useView, so each shows exactly what that person
 // gets everywhere else. A hidden paper leaves nothing behind in the helper's
 // view but the standard coverage line. Its medicines stay in her list unless
 // the patient hides them too, which asks a plain question first. Both sides
-// lead with the one line that differs (D36): the medicine whose paper the
+// lead with the one line that differs: the medicine whose paper the
 // helper is not shown. Everything that reads the same is folded under it.
 
 const TITLE = "Two views";
@@ -63,19 +63,19 @@ function DifferentRow({ row, dose, seen, ingredient }: Line & { seen?: SeenBy; i
         <EyeOff aria-hidden="true" className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} />
         <span className="min-w-0 flex-1">
           {words}
-          <span className="block text-xs text-ink-muted">Paper not shared with you</span>
+          <span className="block text-xs text-ink-muted">Record not shared with you</span>
         </span>
       </li>
     );
   }
   const onlyOwner = dose.cites.every((entry) => (seen?.papers[entry.source.paperId] ?? []).length === 0);
   return (
-    <li data-medicine={row.key} className="flex items-center gap-2">
-      <Link to={sourcePath(cite.source)} className={`${ROW} min-w-0 flex-1 transition-colors hover:bg-surface-sunk`}>
+    <li data-medicine={row.key} className="flex items-center gap-2 tight:flex-wrap tight:justify-end">
+      <Link to={sourcePath(cite.source)} className={`${ROW} min-w-0 flex-1 transition-colors hover:bg-surface-sunk tight:basis-full`}>
         <FileText aria-hidden="true" className="size-4 shrink-0 text-accent" strokeWidth={1.75} />
         <span className="min-w-0 flex-1">
           {words}
-          <span data-context="true" className="block truncate text-xs text-ink-muted">
+          <span data-context="true" className="block text-xs text-ink-muted">
             {hidden
               ? `Hidden from ${who}`
               : `${cite.paperTitle} · ${onlyOwner ? "Only you" : `Not shared with ${getPerson(HELPER_ID).firstName}`}`}
@@ -91,7 +91,7 @@ function DifferentRow({ row, dose, seen, ingredient }: Line & { seen?: SeenBy; i
 /**
  * The patient's own action on a row: hide this medicine from the others, or
  * show it again. It sits beside the row, so the row's tap still opens the
- * paper. Hiding asks a plain question first. Showing again does not (D30).
+ * paper. Hiding asks a plain question first. Showing again does not.
  */
 function HideToggle({ ingredient, hidden, who }: { ingredient: string; hidden: boolean; who: string }) {
   const { actions } = useStory();
@@ -152,7 +152,7 @@ function SameRow({ row, dose }: Line) {
 /**
  * The medicine list of whoever is viewing, cut down to what the two views
  * differ on. Those lines lead, in a card of their own. The rest is the same
- * on both sides and stays folded (D36). `seen` is the patient's alone.
+ * on both sides and stays folded. `seen` is the patient's alone.
  */
 function MedicineList({ view, seen }: { view: View; seen?: SeenBy }) {
   const lines: Line[] = buildSummary(view).medicines.flatMap((row) => row.doses.map((dose) => ({ row, dose })));
@@ -168,7 +168,7 @@ function MedicineList({ view, seen }: { view: View; seen?: SeenBy }) {
       {different.length > 0 && (
         <div className="rounded-card border border-line bg-surface p-4 shadow-card">
           <h2 className="text-sm font-medium text-ink-muted">What's different</h2>
-          <ul className="mt-3 grid gap-2">
+          <ul className="mt-3 grid grid-cols-1 gap-2">
             {different.map((line) => (
               <DifferentRow key={`${line.row.key}/${line.dose.strengthMg}/${line.dose.frequency}`} {...line}
                 seen={seen}

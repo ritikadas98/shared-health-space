@@ -16,7 +16,7 @@ export function ViewerSwitch() {
   return (
     <fieldset>
       <legend className="text-sm font-medium text-ink">View as</legend>
-      <div className="mt-2 grid grid-cols-2 gap-1 rounded-2xl bg-surface-sunk p-1">
+      <div className="mt-2 grid grid-cols-2 gap-1 rounded-2xl bg-surface-sunk p-1 tight:grid-cols-1">
         {VIEWERS.map((viewer) => (
           <label key={viewer.id} className="cursor-pointer">
             <input

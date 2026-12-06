@@ -16,12 +16,12 @@ const TABS: Tab[] = [
 export function TabBar() {
   return (
     <nav aria-label="Main" className="border-t border-line bg-surface">
-      <ul className="grid grid-cols-5 px-1">
+      <ul className="grid grid-cols-5 px-1 tight:grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))]">
         {TABS.map((tab) => (
           <li key={tab.to}>
             <NavLink
               to={tab.to}
-              className="group flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs text-ink-muted -outline-offset-2 aria-[current=page]:font-medium aria-[current=page]:text-ink"
+              className="group relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs text-ink-muted -outline-offset-2 aria-[current=page]:font-medium aria-[current=page]:text-ink"
             >
               <span className="relative flex h-7 w-12 items-center justify-center rounded-full transition-colors group-hover:bg-surface-soft group-aria-[current=page]:bg-surface-sunk">
                 <tab.icon aria-hidden="true" className="size-5" strokeWidth={1.75} />

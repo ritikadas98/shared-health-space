@@ -25,6 +25,8 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  // With large text the whole column scrolls, not the screen between the bars.
+  const columnRef = useRef<HTMLDivElement>(null);
   const inTabs = TAB_ROUTES.includes(pathname.split("/")[1] ?? "");
   const navigationType = useNavigationType();
   // Where each screen was scrolled to, so going back lands in the same place.
@@ -35,8 +37,10 @@ export function AppShell() {
   useLayoutEffect(() => {
     // A new screen starts at the top. Going back returns to where you were.
     shownPath.current = pathname;
-    if (mainRef.current) {
-      mainRef.current.scrollTop = navigationType === "POP" ? (scrolls.current.get(pathname) ?? 0) : 0;
+    const top = navigationType === "POP" ? (scrolls.current.get(pathname) ?? 0) : 0;
+    // Only one of the two scrolls at a time. The other stays at 0.
+    for (const scroller of [mainRef.current, columnRef.current]) {
+      if (scroller) scroller.scrollTop = Math.min(top, scroller.scrollHeight - scroller.clientHeight);
     }
   }, [pathname, navigationType]);
 
@@ -56,7 +60,13 @@ export function AppShell() {
       <div className="lap:flex lap:h-dvh lap:items-center lap:justify-center lap:gap-10 lap:overflow-hidden lap:px-6">
         <div className="lap:shrink-0">
           <PhoneFrame>
-            <div className="flex h-full flex-col">
+            <div
+              ref={columnRef}
+              onScroll={(event) => {
+                if (event.target === event.currentTarget) scrolls.current.set(shownPath.current, event.currentTarget.scrollTop);
+              }}
+              className="flex h-full flex-col tight:overflow-y-auto"
+            >
               <a
                 href="#main"
                 onClick={(event) => {
@@ -74,7 +84,7 @@ export function AppShell() {
                 id="main"
                 tabIndex={-1}
                 onScroll={(event) => scrolls.current.set(shownPath.current, event.currentTarget.scrollTop)}
-                className="flex-1 overflow-y-auto outline-none"
+                className="relative flex-1 overflow-y-auto outline-none tight:shrink-0 tight:overflow-visible"
               >
                 <m.div
                   key={pathname}
@@ -86,7 +96,8 @@ export function AppShell() {
                   <Outlet />
                 </m.div>
               </main>
-              <TourBar />
+              {/* The intro is the front door: the tour has not started there, so no bar. */}
+              {!pathname.startsWith("/intro") && <TourBar />}
               {inTabs && <TabBar />}
               <footer className={`px-4 pb-2 ${inTabs ? "bg-surface pt-0.5" : "pt-2"}`}>
                 <ConceptLabel />

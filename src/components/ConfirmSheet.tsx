@@ -15,7 +15,7 @@ type ConfirmSheetProps = {
 
 /**
  * A plain question before a choice that others would notice, such as hiding
- * a medicine (D30). Neutral on purpose: ink and grey only, no colour that
+ * a medicine. Neutral on purpose: ink and grey only, no colour that
  * reads as a result. Focus starts on the choice that changes nothing.
  */
 export function ConfirmSheet({ title, body, confirmLabel, cancelLabel, onConfirm, onClose }: ConfirmSheetProps) {

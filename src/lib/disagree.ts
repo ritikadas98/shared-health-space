@@ -6,7 +6,7 @@ import type { Mismatch, Paper, Passage, PassageId, View } from "./types";
 // Lays out each mismatch from the view as one short question with the two
 // papers under it as proof: what each paper says, in a few words, and which
 // paper it is. The card reads in one look; the whole paper is one tap away
-// (D36). It arranges what the rules found. It never finds, ranks or drops a
+//. It arranges what the rules found. It never finds, ranks or drops a
 // mismatch itself.
 
 /** What a paper says when the medicine is not on it. Neutral on purpose. */
@@ -66,9 +66,9 @@ function sideOf(paper: Paper, mismatch: Mismatch): MismatchSide {
 }
 
 function whatDiffers(mismatch: Mismatch, papers: Paper[]): string {
-  if (mismatch.kind === "different-dose") return "Two papers give different doses";
-  if (stoppedOnOtherPaper(mismatch, papers)) return "Listed on one paper, stopped on the other";
-  return "On one paper, not on the other";
+  if (mismatch.kind === "different-dose") return "Two records give different doses";
+  if (stoppedOnOtherPaper(mismatch, papers)) return "Listed in one record, stopped in the other";
+  return "In one record only";
 }
 
 export function buildDisagreements(view: View, patientName: string): Disagreement[] {

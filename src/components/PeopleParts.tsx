@@ -16,7 +16,7 @@ export function BackToPeople() {
   );
 }
 
-/** Until the patient accepts, the space is only the starter's notes, so there is nothing to choose (D27). */
+/** Until the patient accepts, the space is only the starter's notes, so there is nothing to choose. */
 export function NotAcceptedYet() {
   const owner = getPerson(SPACE_OWNER_ID);
   return (

@@ -1,6 +1,6 @@
-import { X } from "lucide-react";
+import { ChevronRight, FileText, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PAPER_SHORT_NAMES } from "../content/words";
 import { countOf, formatDate } from "../lib/format";
@@ -21,6 +21,14 @@ type SourceChipProps = {
   showName?: boolean;
   /** Set by the guided tour on the one chip to tap. */
   tourTarget?: number;
+  /**
+   * Draw the source as a whole row, not a chip after a line: this value
+   * in bold, the papers muted under it, a teal paper mark, a chevron. With no
+   * paper to open, the value is still shown, as plain words.
+   */
+  row?: ReactNode;
+  /** Larger type for a row, on cards made to be shown across a table. */
+  large?: boolean;
 };
 
 const FOCUSABLE = "button:not([disabled])";
@@ -84,7 +92,7 @@ function PaperPicker({ cites, about, onPick, onClose, tourTarget }: PickerProps)
       >
         <div className="flex items-center justify-between gap-2">
           <h2 id={titleId} className="text-base font-medium">
-            {countOf(cites.length, "paper says", "papers say")} this
+            {countOf(cites.length, "record says", "records say")} this
             <span className="sr-only">: {about}</span>
           </h2>
           <button
@@ -105,9 +113,9 @@ function PaperPicker({ cites, about, onPick, onClose, tourTarget }: PickerProps)
                 data-tour-target={index === 0 ? tourTarget : undefined}
                 data-tour-hint={index === 0 && tourTarget !== undefined ? `Pick ${shortName(cite)}` : undefined}
                 onClick={() => onPick(cite.source)}
-                className="flex min-h-tap w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left -outline-offset-2 hover:bg-surface-soft"
+                className="flex min-h-tap w-full flex-wrap items-center justify-between gap-x-3 px-3.5 py-2.5 text-left -outline-offset-2 hover:bg-surface-soft"
               >
-                <span className="font-medium">{shortName(cite)}</span>
+                <span className="min-w-0 font-medium">{shortName(cite)}</span>
                 <span className="shrink-0 text-sm text-ink-muted">{formatDate(cite.paperDate)}</span>
               </button>
             </li>
@@ -125,11 +133,24 @@ function PaperPicker({ cites, about, onPick, onClose, tourTarget }: PickerProps)
  * a short list to pick from. A line with no source gets no chip, so nothing
  * points at a paper the viewer cannot see.
  */
-export function SourceChip({ cites, about, onOpen, label, showName = true, tourTarget }: SourceChipProps) {
+export function SourceChip({ cites, about, onOpen, label, showName = true, tourTarget, row, large = false }: SourceChipProps) {
   const [picking, setPicking] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const only = cites.length === 1 ? cites[0] : undefined;
-  if (cites.length === 0) return null;
+  // Type steps down one size under each heading: card title 22, item name 18,
+  // value 16, papers 14. Under a named item ("large"), the value is regular
+  // weight so the name above it stays the thing that leads.
+  const valueClass = large ? "block text-base text-ink" : "block text-base font-medium text-ink";
+  if (cites.length === 0) {
+    // No paper the viewer can open: no mark, no chevron, nothing to tap.
+    return row === undefined ? null : (
+      <span className="flex items-center gap-3 py-1">
+        <span aria-hidden="true" className="size-4 shrink-0" />
+        {/* A note about the rows, not a value: muted, so the values stay the thing to read. */}
+        <span className="block text-sm text-ink-muted">{row}</span>
+      </span>
+    );
+  }
 
   const paperCount = new Set(cites.map((cite) => cite.source.paperId)).size;
   const close = () => {
@@ -137,24 +158,51 @@ export function SourceChip({ cites, about, onOpen, label, showName = true, tourT
     buttonRef.current?.focus();
   };
 
+  const words = (
+    <>
+      <span className="sr-only">
+        {only ? "Source" : "Sources"} for {about}:{" "}
+      </span>
+      {label ?? countOf(paperCount, "record", "records")}
+      {only && !label && showName && <span className="font-normal">&nbsp;· {shortName(only)}</span>}
+      {only && !label && !showName && <span className="sr-only">, {shortName(only)}</span>}
+    </>
+  );
+  const common = {
+    ref: buttonRef,
+    type: "button" as const,
+    "aria-haspopup": only ? undefined : ("dialog" as const),
+    "data-tour-target": picking ? undefined : tourTarget,
+    onClick: () => (only ? onOpen(only.source) : setPicking(true)),
+  };
+
   return (
     <>
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-haspopup={only ? undefined : "dialog"}
-        data-tour-target={picking ? undefined : tourTarget}
-        data-tour-hint={!picking && tourTarget !== undefined ? "Now tap the source beside the dose" : undefined}
-        onClick={() => (only ? onOpen(only.source) : setPicking(true))}
-        className="mx-0.5 inline-flex min-h-6 max-w-full items-center whitespace-nowrap rounded-full border border-accent-line bg-accent-tint px-2 align-middle text-xs font-medium text-accent-strong transition-colors hover:border-accent hover:bg-accent hover:text-white"
-      >
-        <span className="sr-only">
-          {only ? "Source" : "Sources"} for {about}:{" "}
-        </span>
-        {label ?? countOf(paperCount, "paper", "papers")}
-        {only && !label && showName && <span className="font-normal">&nbsp;· {shortName(only)}</span>}
-        {only && !label && !showName && <span className="sr-only">, {shortName(only)}</span>}
-      </button>
+      {row !== undefined ? (
+        <button
+          {...common}
+          data-tour-hint={!picking && tourTarget !== undefined ? "Now tap the dose to see its record" : undefined}
+          className="-mx-2 flex min-h-tap w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-surface-soft"
+        >
+          <FileText aria-hidden="true" className="size-4 shrink-0 text-accent" strokeWidth={1.75} />
+          <span className="min-w-0 flex-1">
+            {/* The spoken name already says what the line is about, so the value is for the eye. */}
+            <span aria-hidden="true" className={valueClass}>
+              {row}
+            </span>
+            <span className="block text-xs text-ink-muted">{words}</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} />
+        </button>
+      ) : (
+        <button
+          {...common}
+          data-tour-hint={!picking && tourTarget !== undefined ? "Now tap the source beside the dose" : undefined}
+          className="mx-0.5 inline-flex min-h-6 max-w-full items-center rounded-full border border-accent-line bg-accent-tint px-2 align-middle text-xs font-medium text-accent-strong transition-colors hover:border-accent hover:bg-accent hover:text-white"
+        >
+          {words}
+        </button>
+      )}
       {picking && (
         <PaperPicker
           cites={cites}

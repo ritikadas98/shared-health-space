@@ -11,7 +11,7 @@ type FeedbackButtonsProps = {
 const BUTTON =
   "inline-flex size-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-sunk hover:text-ink aria-pressed:bg-surface-sunk aria-pressed:text-ink";
 
-/** Good and bad response buttons (D35). */
+/** Good and bad response buttons. */
 export function FeedbackButtons({ value, onGood, onBad }: FeedbackButtonsProps) {
   return (
     <div role="group" aria-label="Rate this response" className="inline-flex items-center gap-1">

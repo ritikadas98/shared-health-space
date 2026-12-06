@@ -11,9 +11,9 @@ import type { Person } from "../lib/types";
 import { useStory } from "../state/story";
 import { useTour } from "../state/useTour";
 
-// Screen 3. One link by text, with both names filled in (D31). The link opens
+// Screen 3. One link by text, with both names filled in. The link opens
 // straight to the accept screen, and the patient owns the space on accepting
-// (D27). The same route shows Clara's side or Stevie's, by who is viewing.
+//. The same route shows Clara's side or Stevie's, by who is viewing.
 
 const HELPER_ID = "clara";
 const EXPIRY_NOTE = "Links expire after 7 days.";
@@ -26,10 +26,10 @@ function messageText(helper: Person, patient: Person): string {
   return `${helper.firstName} invited you to ${patient.firstName}'s health space in ChatGPT. Tap to accept.`;
 }
 
-function Page({ kicker, children }: { kicker: string; children: ReactNode }) {
+function Page({ kicker, children }: { kicker?: string; children: ReactNode }) {
   return (
     <div className="space-y-5 px-4 py-5">
-      <p className="text-sm font-medium text-ink-muted">{kicker}</p>
+      {kicker && <p className="text-sm font-medium text-ink-muted">{kicker}</p>}
       {children}
     </div>
   );
@@ -55,13 +55,13 @@ type StepState = "done" | "waiting";
 /** Sent, opened, accepted. Neutral on purpose: done is ink, waiting is an outline. */
 function StatusSteps({ steps }: { steps: { label: string; note: string; state: StepState }[] }) {
   return (
-    <ol aria-label="Invite status" className="grid grid-cols-3 gap-2">
+    <ol aria-label="Invite status" className="grid grid-cols-3 gap-2 tight:grid-cols-1">
       {steps.map((step, index) => (
         <li key={step.label} data-state={step.state} className="relative flex flex-col items-center text-center">
           {index > 0 && (
             <span
               aria-hidden="true"
-              className={`absolute right-1/2 top-3.5 mr-4 h-px w-[calc(100%-1.5rem)] ${step.state === "done" ? "bg-ink" : "bg-line-strong"}`}
+              className={`absolute right-1/2 top-3.5 mr-4 h-px w-[calc(100%-1.5rem)] tight:hidden ${step.state === "done" ? "bg-ink" : "bg-line-strong"}`}
             />
           )}
           <span
@@ -108,7 +108,7 @@ function ClaraSide({ helper, patient }: { helper: Person; patient: Person }) {
   };
 
   return (
-    <Page kicker="People">
+    <Page>
       <div>
         <h1 className="text-xl font-medium">Invite {patient.firstName}</h1>
         <p className="mt-1 text-base text-ink-muted">
@@ -129,7 +129,7 @@ function ClaraSide({ helper, patient }: { helper: Person; patient: Person }) {
         <Card>
           <StatusSteps
             steps={[
-              { label: "Sent", note: "By text", state: "done" },
+              { label: "Sent", note: "", state: "done" },
               { label: "Opened", note: opened ? "On her phone" : "", state: opened ? "done" : "waiting" },
               { label: "Accepted", note: state.accepted ? "She owns it" : "", state: state.accepted ? "done" : "waiting" },
             ]}
@@ -156,6 +156,7 @@ function ClaraSide({ helper, patient }: { helper: Person; patient: Person }) {
                 <Avatar person={patient} size="md" />
                 <Button
                   size="sm"
+                  className="min-h-tap"
                   onClick={() => actions.setViewer("stevie")}
                   {...tour.target(TOUR_STEP, true, `Now open it on ${patient.firstName}'s phone`)}
                 >
@@ -213,7 +214,7 @@ function StevieSide({ helper, patient }: { helper: Person; patient: Person }) {
 
   if (!sent && !state.accepted) {
     return (
-      <Page kicker="People">
+      <Page>
         <PhoneOf person={patient} />
         <div>
           <h1 className="text-xl font-medium">Nothing to accept yet</h1>
@@ -228,21 +229,21 @@ function StevieSide({ helper, patient }: { helper: Person; patient: Person }) {
 
   if (state.accepted) {
     return (
-      <Page kicker="People">
+      <Page>
         <PhoneOf person={patient} />
         <div>
           <h1 className="text-xl font-medium">This space is yours now</h1>
           <p role="status" className="mt-1 text-base text-ink-muted">
-            You are the owner. {helper.firstName} can help, and you choose what she sees.
+            {helper.firstName} can help, and you choose what she sees.
           </p>
         </div>
-        <Card className="flex items-center gap-3">
+        <div className="flex items-center gap-3 rounded-card border border-line bg-surface p-4">
           <Avatar person={patient} size="md" />
-          <div className="min-w-0">
-            <p className="font-medium">{patient.fullName}</p>
-            <p className="text-sm text-ink-muted">Owner</p>
-          </div>
-        </Card>
+          <span className="min-w-0">
+            <span className="block text-base font-medium">{patient.fullName}</span>
+            <span className="block text-sm text-ink-muted">Owner</span>
+          </span>
+        </div>
         <div className="space-y-2">
           <Button
             className="w-full"
@@ -276,7 +277,7 @@ function StevieSide({ helper, patient }: { helper: Person; patient: Person }) {
       <ul className="space-y-2 rounded-card border border-line bg-surface p-4 text-sm text-ink">
         <li className="flex gap-2">
           <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={2.25} />
-          You can hide any paper, or remove any person, at any time.
+          You can hide a record or remove a person at any time.
         </li>
         <li className="flex gap-2">
           <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={2.25} />
@@ -288,10 +289,10 @@ function StevieSide({ helper, patient }: { helper: Person; patient: Person }) {
           Accept
         </Button>
         <Button variant="secondary" className="w-full" onClick={() => setLater(true)}>
-          Not now
+          Decide later
         </Button>
         <p role="status" className="text-center text-xs text-ink-muted">
-          {later ? `Nothing has changed. You can accept later. ${EXPIRY_NOTE}` : EXPIRY_NOTE}
+          {later ? `Nothing has changed, and you can accept later. ${EXPIRY_NOTE}` : EXPIRY_NOTE}
         </p>
       </div>
     </Page>

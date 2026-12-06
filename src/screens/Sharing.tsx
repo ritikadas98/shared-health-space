@@ -21,9 +21,9 @@ import { useStory, useView } from "../state/story";
 import { useInOwnSpace } from "../state/useInOwnSpace";
 import { OwnSpace } from "./Placeholders";
 
-// Screen 4: who sees what, the patient's own screen (D22, D30). Calm first:
+// Screen 4: who sees what, the patient's own screen. Calm first:
 // one row per person with the current choice under the name. A tap opens the
-// two presets, and only "Choose myself" unfolds the switches (D36).
+// two presets, and only "Choose myself" unfolds the switches.
 // Hiding one paper or one medicine sits folded underneath. Every rule lives
 // in visibility.ts. This file only lays the choices out.
 
@@ -33,7 +33,7 @@ const PRESETS: { id: SharingPreset; label: string; hint?: string }[] = [
   {
     id: "suggested",
     label: "Share everything except private notes (suggested)",
-    hint: "Not mental or sexual health.",
+    hint: "Mental and sexual health stay hidden.",
   },
   { id: "custom", label: "Choose myself" },
 ];
@@ -201,7 +201,7 @@ export function Sharing() {
         <Card tone="soft">
           <p className="font-medium">{owner.firstName} chooses who sees what</p>
           <p className="mt-1 text-sm text-ink-muted">Only the patient can change this.</p>
-          <Button size="sm" className="mt-3" onClick={() => actions.setViewer("stevie")}>
+          <Button size="sm" className="mt-3 min-h-tap" onClick={() => actions.setViewer("stevie")}>
             View as {owner.firstName}
           </Button>
         </Card>
@@ -229,8 +229,8 @@ export function Sharing() {
           )}
 
           <Fold
-            title="Hide one paper"
-            count={hiddenPapers > 0 ? `${hiddenPapers} hidden` : countOf(view.papers.length, "paper", "papers")}
+            title="Hide one record"
+            count={hiddenPapers > 0 ? `${hiddenPapers} hidden` : countOf(view.papers.length, "record", "records")}
           >
             <ul className="divide-y divide-line">
               {view.papers.map((paper) => (

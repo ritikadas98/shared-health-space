@@ -1,7 +1,7 @@
 import type { Medicine, Mismatch, PaperId } from "./types";
 
 // Fixed rules compare two papers' medicine lists. The model never decides
-// what counts as a mismatch (D11). The rules only report that two papers
+// what counts as a mismatch. The rules only report that two papers
 // differ. They never say which one is right.
 
 function tidy(text: string | undefined): string {
@@ -10,7 +10,7 @@ function tidy(text: string | undefined): string {
 
 /**
  * What makes two entries the same medicine: the ingredient and the salt form.
- * The brand name is never part of it (D21). So Lipitor matches atorvastatin,
+ * The brand name is never part of it. So Lipitor matches atorvastatin,
  * and metoprolol tartrate never merges with metoprolol succinate.
  */
 export function medicineKey(medicine: Pick<Medicine, "ingredient" | "saltForm">): string {

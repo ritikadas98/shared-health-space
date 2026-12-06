@@ -9,7 +9,7 @@ type FoldProps = {
   children: ReactNode;
 };
 
-/** A folded card: the heading is a button that opens and closes it. Detail stays one tap away (D36). */
+/** A folded card: the heading is a button that opens and closes it. Detail stays one tap away. */
 export function Fold({ title, count, children }: FoldProps) {
   const bodyId = useId();
   const [open, setOpen] = useState(false);
