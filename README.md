@@ -2,6 +2,8 @@
 
 Concept prototype. Not an OpenAI product.
 
+Live app: https://ritikadas98.github.io/shared-health-space/
+
 ## What it is
 
 This is a concept prototype of a shared health space in ChatGPT Health. The patient owns the space. Family members help, and the patient chooses what each of them sees.
@@ -16,46 +18,6 @@ The story and the data are made up. There is no real patient data. The app makes
 4. After the tour, open the other tabs. People has who sees what and the two views. Chats has the follow-up questions, and Records has the way to add a record.
 
 Screenshots of every screen, at 390 px and 1440 px, are in `screenshots/final/`.
-
-## How to run
-
-You need Node 20 or newer.
-
-```
-npm ci
-npm run dev
-```
-
-Unit tests:
-
-```
-npm test
-```
-
-End-to-end tests. These build the app and run it in Chromium with Playwright. If Playwright has no browser yet, run `npx playwright install chromium` once.
-
-```
-npm run e2e -- --trace off
-```
-
-## Deploy
-
-The app deploys to GitHub Pages with the included workflow, `.github/workflows/deploy.yml`. It is built for the base path `/shared-health-space/` and the repository `ritikadas98/shared-health-space`.
-
-Push from your own machine:
-
-```
-git init
-git add .
-git commit -m "Shared health space concept prototype"
-git branch -M main
-git remote add origin https://github.com/ritikadas98/shared-health-space.git
-git push -u origin main
-```
-
-Then, on GitHub, open Settings > Pages and set Source to GitHub Actions. The workflow runs on every push to `main`.
-
-The live URL will be https://ritikadas98.github.io/shared-health-space/.
 
 ## Font credit
 
